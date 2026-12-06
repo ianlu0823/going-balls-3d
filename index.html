@@ -2142,9 +2142,15 @@
             { x: 0, y: 5.3, z: -228.5, w: 6.4, h: 2.2, d: 1.1 }
           ],
           pushBlocks: [
-            // Heavy blocks you push out of the way in the corridor
-            { x: -1.1, y: 3.05, z: -89, w: 2.3, h: 1.7, d: 1.8, minX: -2.0, maxX: 2.0, minZ: -108, maxZ: -84 },
-            { x: 1.1, y: 3.05, z: -99, w: 2.3, h: 1.7, d: 1.8, minX: -2.0, maxX: 2.0, minZ: -108, maxZ: -86 }
+            // Push the heavy block onto the glowing floor pressure pad to lower the blocking laser gate!
+            {
+              x: 0, y: 3.05, z: -89, w: 2.2, h: 1.7, d: 1.8,
+              minX: -2.0, maxX: 2.0, minZ: -102, maxZ: -84,
+              buttonSlot: {
+                x: 0, y: 2.2, z: -98, w: 2.8, l: 2.4,
+                gate: { x: 0, y: 4.1, z: -105, w: 6.0, h: 3.8, d: 0.7 }
+              }
+            }
           ],
           movers: [
             { x: 0, y: 3.05, z: -64, w: 2.4, h: 1.6, d: 1.2, range: 2.0, speed: 2.6, phase: 0 }
@@ -2295,9 +2301,15 @@
               minX: -1.6, maxX: 1.6, minZ: -43, maxZ: -25,
               bridgeSlot: { x: 0, y: 0, z: -42, w: 4.8, l: 8.6 }
             },
-            // Corridor heavy shove blocks
-            { x: -1.1, y: 0.85, z: -136, w: 2.3, h: 1.7, d: 1.8, minX: -2.0, maxX: 2.0, minZ: -152, maxZ: -130 },
-            { x: 1.1, y: 0.85, z: -146, w: 2.3, h: 1.7, d: 1.8, minX: -2.0, maxX: 2.0, minZ: -152, maxZ: -134 },
+            // Pressure-button gate puzzle in the corridor
+            {
+              x: 0, y: 0.85, z: -136, w: 2.2, h: 1.7, d: 1.8,
+              minX: -2.0, maxX: 2.0, minZ: -148, maxZ: -130,
+              buttonSlot: {
+                x: 0, y: 0, z: -145, w: 2.8, l: 2.4,
+                gate: { x: 0, y: 1.9, z: -152, w: 6.0, h: 3.8, d: 0.7 }
+              }
+            },
             // Bridge Block 2 into high chasm (-249..-257)
             {
               x: 0, y: 3.4, z: -243, w: 3.0, h: 1.8, d: 2.2,
@@ -3559,6 +3571,7 @@
         if (lv.pushBlocks && lv.pushBlocks.length) {
           lv.pushBlocks.forEach((pb) => {
             const isBridge = !!pb.bridgeSlot;
+            const isButton = !!pb.buttonSlot;
             const blockGroup = new THREE.Group();
             blockGroup.position.set(pb.x, pb.y, pb.z);
 
@@ -3566,7 +3579,7 @@
               map: crateTex,
               bumpMap: crateBumpTex,
               bumpScale: 0.06,
-              color: isBridge ? 0xffeaa7 : 0xdfe6e9,
+              color: isBridge ? 0xffeaa7 : (isButton ? 0xffd32a : 0xdfe6e9),
               roughness: 0.48,
               metalness: 0.18
             });
@@ -3593,6 +3606,8 @@
             levelGroup.add(blockGroup);
 
             let slotMesh = null;
+            let gateMesh = null;
+            let gateObj = null;
             if (isBridge) {
               const s = pb.bridgeSlot;
               const slotGeo = new THREE.BoxGeometry(s.w, 0.22, s.l);
@@ -3605,6 +3620,35 @@
               slotMesh = new THREE.Mesh(slotGeo, slotMat);
               slotMesh.position.set(s.x, s.y - 0.12, s.z);
               levelGroup.add(slotMesh);
+            } else if (isButton) {
+              const bs = pb.buttonSlot;
+              const padMat = new THREE.MeshStandardMaterial({
+                color: 0xffa502,
+                emissive: 0xff6b35,
+                emissiveIntensity: 0.85,
+                roughness: 0.2
+              });
+              slotMesh = new THREE.Mesh(new THREE.BoxGeometry(bs.w, 0.12, bs.l), padMat);
+              slotMesh.position.set(bs.x, bs.y + 0.06, bs.z);
+              levelGroup.add(slotMesh);
+
+              if (bs.gate) {
+                const gt = bs.gate;
+                const gMat = new THREE.MeshStandardMaterial({
+                  color: 0xff4757,
+                  emissive: 0xff2e63,
+                  emissiveIntensity: 0.9,
+                  transparent: true,
+                  opacity: 0.88,
+                  roughness: 0.2
+                });
+                gateMesh = new THREE.Mesh(new THREE.BoxGeometry(gt.w, gt.h, gt.d), gMat);
+                gateMesh.position.set(gt.x, gt.y, gt.z);
+                gateMesh.castShadow = true;
+                levelGroup.add(gateMesh);
+                gateObj = { ...gt, active: true };
+                staticWalls.push(gateObj);
+              }
             }
 
             pushBlocks.push({
@@ -3614,7 +3658,9 @@
               locked: false,
               mesh: blockGroup,
               trimMat: bTrimMat,
-              slotMesh
+              slotMesh,
+              gateMesh,
+              gateObj
             });
           });
         }
@@ -4535,12 +4581,39 @@
               spawnParticles(new THREE.Vector3(s.x, s.y + 0.3, s.z), 0x2ed573, 18, 7);
               showToast('🌉 積木橋樑已就位！');
             }
+          } else if (b.buttonSlot) {
+            const bs = b.buttonSlot;
+            if (Math.abs(b.x - bs.x) < bs.w * 0.58 && Math.abs(b.z - bs.z) < bs.l * 0.58) {
+              b.locked = true;
+              b.vx = 0;
+              b.vz = 0;
+              b.x = bs.x;
+              b.z = bs.z;
+              b.mesh.position.set(b.x, b.y, b.z);
+              b.trimMat.color.setHex(0x2ed573);
+              b.trimMat.emissive.setHex(0x2ed573);
+              b.trimMat.emissiveIntensity = 0.9;
+              if (b.slotMesh) {
+                b.slotMesh.material.color.setHex(0x2ed573);
+                b.slotMesh.material.emissive.setHex(0x2ed573);
+              }
+              if (b.gateObj) b.gateObj.active = false;
+              if (b.gateMesh) b.gateMesh.visible = false;
+              state.score += 15;
+              state.levelScore += 15;
+              addWalletCoins(15);
+              updateHUD(true);
+              sfx.blockLock();
+              spawnParticles(new THREE.Vector3(bs.x, bs.y + 0.8, bs.z), 0x2ed573, 20, 8);
+              showToast('🔓 機關門已開啟！+15');
+            }
           }
         }
 
-        // 5e. Static Jump-Over Walls Collision
+        // 5e. Static Jump-Over Walls & Laser Gates Collision
         for (let i = 0; i < staticWalls.length; i++) {
           const w = staticWalls[i];
+          if (w.active === false) continue;
           const cx = Math.max(w.x - w.w * 0.5, Math.min(state.ballPos.x, w.x + w.w * 0.5));
           const cy = Math.max(w.y - w.h * 0.5, Math.min(state.ballPos.y, w.y + w.h * 0.5));
           const cz = Math.max(w.z - w.d * 0.5, Math.min(state.ballPos.z, w.z + w.d * 0.5));
