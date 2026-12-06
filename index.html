@@ -517,7 +517,7 @@
   <!-- Top HUD -->
   <div id="hud" class="hidden">
     <div class="hud-row">
-      <div class="hud-pill" id="hud-level">關卡 1 / 9</div>
+      <div class="hud-pill" id="hud-level">關卡 1 / 12</div>
       <div class="hud-pill hud-coin" id="hud-score">🪙 0</div>
       <div class="hud-pill hud-lives" id="hud-lives">❤️❤️❤️</div>
       <div class="hud-actions">
@@ -585,6 +585,18 @@
         <button class="level-chip" data-level="8">
           <span class="lv-num">關卡 9</span>
           <span class="lv-name">終極天門</span>
+        </button>
+        <button class="level-chip" data-level="9">
+          <span class="lv-num">關卡 10</span>
+          <span class="lv-name">彈跳工廠</span>
+        </button>
+        <button class="level-chip" data-level="10">
+          <span class="lv-num">關卡 11</span>
+          <span class="lv-name">積木斷橋</span>
+        </button>
+        <button class="level-chip" data-level="11">
+          <span class="lv-num">關卡 12</span>
+          <span class="lv-name">機關殿堂</span>
         </button>
       </div>
       <div class="controls-hint">
@@ -759,6 +771,14 @@
         }
         ramp() {
           this.playTone(260, 'sine', 0.25, 0.11, 560);
+        }
+        jumpPad() {
+          this.playTone(220, 'sine', 0.18, 0.18, 720);
+          setTimeout(() => this.playTone(440, 'triangle', 0.14, 0.12, 880), 45);
+        }
+        blockLock() {
+          this.playTone(392.0, 'triangle', 0.14, 0.18);
+          setTimeout(() => this.playTone(587.33, 'triangle', 0.24, 0.2), 80);
         }
         fall() {
           this.playTone(340, 'sine', 0.45, 0.16, 90);
@@ -1227,7 +1247,7 @@
       }
 
       // ============================================================
-      // 3. LEVEL DEFINITIONS (9 Escalating Courses)
+      // 3. LEVEL DEFINITIONS (12 Escalating Courses)
       // ============================================================
       // Coordinates: Ball rolls primarily along -Z.
       // Each segment: { x, y, z, w, l, h, slopeEndY?, type: 'wide'|'beam'|'ramp'|'finish', rails?: boolean, rotY?: number }
@@ -1789,6 +1809,234 @@
             { x: 0, y: 5.5, z: -332 }, { x: 0, y: 2.25, z: -372 }, { x: 0, y: 2.25, z: -376 }
           ],
           finishZ: -383
+        },
+        {
+          name: '彈跳工廠',
+          sky: ['#071e26', '#0f4c5c', '#00b4d8'],
+          fogColor: 0x0e4454,
+          trackColors: ['#00d2d3', '#01a3a4', '#00f5d4'],
+          beamColors: ['#ff9f43', '#ee5253', '#ffffff'],
+          segments: [
+            // Start runway with Jump Pad over a tall blocker wall
+            { x: 0, y: 0, z: -18, w: 6.2, l: 40, type: 'wide', rails: true },
+            // Gap (-38 to -46 = 8u) cleared via Jump Pad 2 onto elevated deck (+2.2u)
+            { x: 0, y: 2.2, z: -64, w: 6.8, l: 36, type: 'wide' },
+            // Pushable blocks corridor (shove heavy blocks aside to pass!)
+            { x: 0, y: 2.2, z: -96, w: 6.4, l: 30, type: 'wide', rails: true },
+            // Checkpoint 1 + Double Aerial Jump Pad hops
+            { x: 0, y: 2.2, z: -120, w: 6.4, l: 20, type: 'wide' },
+            // Gap (-130 to -138 = 8u) -> Floating Bounce Island
+            { x: 0, y: 2.2, z: -146, w: 6.2, l: 16, type: 'wide' },
+            // Gap (-154 to -162 = 8u) -> Upper Sweeper Platform (+2.0u)
+            { x: 0, y: 4.2, z: -186, w: 7.4, l: 48, type: 'wide' },
+            // Checkpoint 2 + High Jump over Twin Walls into Finale
+            { x: 0, y: 4.2, z: -222, w: 7.0, l: 26, type: 'wide', rails: true },
+            { x: 0, y: 4.2, z: -250, w: 7.6, l: 32, type: 'wide', rails: true },
+            { x: 0, y: 4.2, z: -270, w: 8.2, l: 10, type: 'finish' }
+          ],
+          checkpoints: [
+            { x: 0, y: 2.2, z: -116, w: 6.4 },
+            { x: 0, y: 4.2, z: -214, w: 7.0 }
+          ],
+          jumpPads: [
+            // Vault over wall 1
+            { x: 0, y: 0, z: -17, w: 3.4, l: 2.6, jumpVy: 13.5, boostVz: 11.5 },
+            // Launch across gap up to y=2.2 deck
+            { x: 0, y: 0, z: -35.5, w: 3.8, l: 2.8, jumpVy: 14.8, boostVz: 13.0 },
+            // Aerial island hop 1
+            { x: 0, y: 2.2, z: -127.5, w: 3.6, l: 2.8, jumpVy: 13.8, boostVz: 13.0 },
+            // Aerial island hop 2 up to y=4.2
+            { x: 0, y: 2.2, z: -151.5, w: 3.6, l: 2.8, jumpVy: 14.8, boostVz: 13.0 },
+            // Vault over final high barrier
+            { x: 0, y: 4.2, z: -223, w: 3.6, l: 2.8, jumpVy: 13.8, boostVz: 12.0 }
+          ],
+          walls: [
+            { x: 0, y: 1.1, z: -22.5, w: 5.8, h: 2.2, d: 1.1 },
+            { x: 0, y: 5.3, z: -228.5, w: 6.4, h: 2.2, d: 1.1 }
+          ],
+          pushBlocks: [
+            // Heavy blocks you push out of the way in the corridor
+            { x: -1.1, y: 3.05, z: -89, w: 2.3, h: 1.7, d: 1.8, minX: -2.0, maxX: 2.0, minZ: -108, maxZ: -84 },
+            { x: 1.1, y: 3.05, z: -99, w: 2.3, h: 1.7, d: 1.8, minX: -2.0, maxX: 2.0, minZ: -108, maxZ: -86 }
+          ],
+          movers: [
+            { x: 0, y: 3.05, z: -64, w: 2.4, h: 1.6, d: 1.2, range: 2.0, speed: 2.6, phase: 0 }
+          ],
+          sweepers: [
+            { x: 0, y: 4.85, z: -186, length: 7.0, speed: 2.4 }
+          ],
+          crates: [
+            { x: -1.1, y: 4.75, z: -244 }, { x: 0, y: 4.75, z: -244 }, { x: 1.1, y: 4.75, z: -244 }
+          ],
+          pins: [
+            { x: 0, y: 4.2, z: -252 },
+            { x: -0.65, y: 4.2, z: -253.1 }, { x: 0.65, y: 4.2, z: -253.1 },
+            { x: -1.3, y: 4.2, z: -254.2 }, { x: 0, y: 4.2, z: -254.2 }, { x: 1.3, y: 4.2, z: -254.2 }
+          ],
+          coins: [
+            { x: 0, y: 3.6, z: -22.5 }, { x: 0, y: 5.2, z: -42 },
+            { x: 0, y: 3.05, z: -72 }, { x: 0, y: 3.05, z: -94 },
+            { x: 0, y: 5.4, z: -134 }, { x: 0, y: 7.2, z: -158 },
+            { x: 0, y: 5.05, z: -178 }, { x: 0, y: 7.8, z: -228.5 },
+            { x: 0, y: 5.05, z: -260 }, { x: 0, y: 5.05, z: -264 }
+          ],
+          finishZ: -268
+        },
+        {
+          name: '積木斷橋',
+          sky: ['#16102b', '#3b1d5a', '#e84393'],
+          fogColor: 0x351b54,
+          trackColors: ['#ff9f43', '#d35400', '#00f5d4'],
+          beamColors: ['#00d2d3', '#0984e3', '#ffffff'],
+          segments: [
+            // Start platform leading to Chasm 1 (-28 to -36 = 8u)
+            { x: 0, y: 0, z: -13, w: 6.4, l: 30, type: 'wide', rails: true },
+            // After Bridge 1 -> Narrow Beam + Sweeper Arena
+            { x: 0, y: 0, z: -50, w: 6.4, l: 28, type: 'wide' },
+            { x: 0, y: 0, z: -74, w: 1.9, l: 22, type: 'beam' },
+            // Checkpoint 1 + Chasm 2 (-106 to -114 = 8u)
+            { x: 0, y: 0, z: -95, w: 6.6, l: 22, type: 'wide' },
+            // After Bridge 2 -> Jump Pad up to Elevated Mover Deck (+2.4u)
+            { x: 0, y: 0, z: -127, w: 6.6, l: 26, type: 'wide' },
+            // Gap (-140 to -147 = 7u) -> Upper Deck at y=2.4
+            { x: 0, y: 2.4, z: -171, w: 7.0, l: 48, type: 'wide' },
+            // Checkpoint 2 + Chasm 3 (-215 to -223 = 8u)
+            { x: 0, y: 2.4, z: -205, w: 6.6, l: 20, type: 'wide' },
+            // Grand Finale
+            { x: 0, y: 2.4, z: -242, w: 7.4, l: 38, type: 'wide', rails: true },
+            { x: 0, y: 2.4, z: -265, w: 8.2, l: 10, type: 'finish' }
+          ],
+          checkpoints: [
+            { x: 0, y: 0, z: -90, w: 6.6 },
+            { x: 0, y: 2.4, z: -200, w: 6.6 }
+          ],
+          jumpPads: [
+            { x: 0, y: 0, z: -137.5, w: 3.8, l: 2.8, jumpVy: 15.0, boostVz: 13.0 }
+          ],
+          pushBlocks: [
+            // Bridge Block 1: push forward into chasm (-28..-36)
+            {
+              x: 0, y: 0.9, z: -22, w: 3.0, h: 1.8, d: 2.2,
+              minX: -1.6, maxX: 1.6, minZ: -33, maxZ: -16,
+              bridgeSlot: { x: 0, y: 0, z: -32, w: 4.8, l: 8.6 }
+            },
+            // Bridge Block 2: push forward into chasm (-106..-114)
+            {
+              x: 0, y: 0.9, z: -100, w: 3.0, h: 1.8, d: 2.2,
+              minX: -1.6, maxX: 1.6, minZ: -111, maxZ: -94,
+              bridgeSlot: { x: 0, y: 0, z: -110, w: 4.8, l: 8.6 }
+            },
+            // Bridge Block 3: push forward into high chasm (-215..-223)
+            {
+              x: 0, y: 3.3, z: -209, w: 3.0, h: 1.8, d: 2.2,
+              minX: -1.6, maxX: 1.6, minZ: -220, maxZ: -203,
+              bridgeSlot: { x: 0, y: 2.4, z: -219, w: 4.8, l: 8.6 }
+            }
+          ],
+          movers: [
+            { x: 0, y: 3.25, z: -163, w: 2.4, h: 1.6, d: 1.2, range: 2.1, speed: 2.8, phase: 0 },
+            { x: 0, y: 3.25, z: -179, w: 2.4, h: 1.6, d: 1.2, range: 2.1, speed: 2.9, phase: Math.PI }
+          ],
+          sweepers: [
+            { x: 0, y: 0.65, z: -50, length: 6.2, speed: 2.2 }
+          ],
+          crates: [
+            { x: -1.1, y: 2.95, z: -236 }, { x: 0, y: 2.95, z: -236 }, { x: 1.1, y: 2.95, z: -236 },
+            { x: -0.55, y: 3.95, z: -236 }, { x: 0.55, y: 3.95, z: -236 }
+          ],
+          pins: [
+            { x: 0, y: 2.4, z: -246 },
+            { x: -0.65, y: 2.4, z: -247.1 }, { x: 0.65, y: 2.4, z: -247.1 },
+            { x: -1.3, y: 2.4, z: -248.2 }, { x: 0, y: 2.4, z: -248.2 }, { x: 1.3, y: 2.4, z: -248.2 }
+          ],
+          coins: [
+            { x: 0, y: 0.85, z: -14 }, { x: 0, y: 0.85, z: -32 },
+            { x: 0, y: 0.85, z: -74 }, { x: 0, y: 0.85, z: -110 },
+            { x: 0, y: 5.5, z: -143 }, { x: 0, y: 3.25, z: -171 },
+            { x: 0, y: 3.25, z: -219 }, { x: 0, y: 3.25, z: -255 }
+          ],
+          finishZ: -263
+        },
+        {
+          name: '機關殿堂',
+          sky: ['#050814', '#162447', '#e43f5a'],
+          fogColor: 0x162242,
+          trackColors: ['#e43f5a', '#1f4068', '#00f5d4'],
+          beamColors: ['#ffd32a', '#e67e22', '#ffffff'],
+          segments: [
+            // Start + Jump Pad over high wall
+            { x: 0, y: 0, z: -18, w: 6.2, l: 40, type: 'wide', rails: true },
+            // Chasm 1 (-38 to -46 = 8u) -> Push-to-Bridge!
+            { x: 0, y: 0, z: -64, w: 6.8, l: 36, type: 'wide' },
+            // Narrow 1.8m beam into Checkpoint 1
+            { x: 0, y: 0, z: -93, w: 1.8, l: 24, type: 'beam' },
+            { x: 0, y: 0, z: -116, w: 6.6, l: 24, type: 'wide' },
+            // Pushable corridor blocks + Jump Pad launch up to y=2.5
+            { x: 0, y: 0, z: -144, w: 6.4, l: 34, type: 'wide', rails: true },
+            // Gap (-161 to -169 = 8u) -> Upper Sweeper + Mover Arena (y=2.5)
+            { x: 0, y: 2.5, z: -199, w: 7.6, l: 60, type: 'wide' },
+            // Checkpoint 2 + High Chasm 2 (-249 to -257 = 8u) -> Push-to-Bridge 2
+            { x: 0, y: 2.5, z: -239, w: 6.6, l: 20, type: 'wide' },
+            // Final Jump Pad over Grand Wall into 10-Pin Bowling Sanctum
+            { x: 0, y: 2.5, z: -282, w: 7.8, l: 50, type: 'wide', rails: true },
+            { x: 0, y: 2.5, z: -311, w: 8.6, l: 10, type: 'finish' }
+          ],
+          checkpoints: [
+            { x: 0, y: 0, z: -114, w: 6.6 },
+            { x: 0, y: 2.5, z: -234, w: 6.6 }
+          ],
+          jumpPads: [
+            { x: 0, y: 0, z: -14, w: 3.4, l: 2.6, jumpVy: 13.6, boostVz: 12.0 },
+            { x: 0, y: 0, z: -158.5, w: 3.8, l: 2.8, jumpVy: 15.2, boostVz: 13.5 },
+            { x: 0, y: 2.5, z: -269, w: 3.8, l: 2.8, jumpVy: 14.0, boostVz: 12.5 }
+          ],
+          walls: [
+            { x: 0, y: 1.15, z: -19.5, w: 5.8, h: 2.3, d: 1.1 },
+            { x: 0, y: 3.65, z: -275, w: 7.0, h: 2.3, d: 1.1 }
+          ],
+          pushBlocks: [
+            // Bridge Block 1 into chasm (-38..-46)
+            {
+              x: 0, y: 0.9, z: -32, w: 3.0, h: 1.8, d: 2.2,
+              minX: -1.6, maxX: 1.6, minZ: -43, maxZ: -25,
+              bridgeSlot: { x: 0, y: 0, z: -42, w: 4.8, l: 8.6 }
+            },
+            // Corridor heavy shove blocks
+            { x: -1.1, y: 0.85, z: -136, w: 2.3, h: 1.7, d: 1.8, minX: -2.0, maxX: 2.0, minZ: -152, maxZ: -130 },
+            { x: 1.1, y: 0.85, z: -146, w: 2.3, h: 1.7, d: 1.8, minX: -2.0, maxX: 2.0, minZ: -152, maxZ: -134 },
+            // Bridge Block 2 into high chasm (-249..-257)
+            {
+              x: 0, y: 3.4, z: -243, w: 3.0, h: 1.8, d: 2.2,
+              minX: -1.6, maxX: 1.6, minZ: -254, maxZ: -237,
+              bridgeSlot: { x: 0, y: 2.5, z: -253, w: 4.8, l: 8.6 }
+            }
+          ],
+          movers: [
+            { x: 0, y: 0.85, z: -64, w: 2.4, h: 1.6, d: 1.2, range: 2.0, speed: 2.9, phase: 0 },
+            { x: 0, y: 3.35, z: -183, w: 2.5, h: 1.6, d: 1.2, range: 2.2, speed: 3.1, phase: 0 },
+            { x: 0, y: 3.35, z: -215, w: 2.5, h: 1.6, d: 1.2, range: 2.2, speed: 3.2, phase: Math.PI }
+          ],
+          sweepers: [
+            { x: 0, y: 3.15, z: -199, length: 7.2, speed: 2.75 }
+          ],
+          crates: [
+            { x: -1.1, y: 3.05, z: -286 }, { x: 0, y: 3.05, z: -286 }, { x: 1.1, y: 3.05, z: -286 },
+            { x: -0.55, y: 4.05, z: -286 }, { x: 0.55, y: 4.05, z: -286 }
+          ],
+          pins: [
+            { x: 0, y: 2.5, z: -294 },
+            { x: -0.65, y: 2.5, z: -295.1 }, { x: 0.65, y: 2.5, z: -295.1 },
+            { x: -1.3, y: 2.5, z: -296.2 }, { x: 0, y: 2.5, z: -296.2 }, { x: 1.3, y: 2.5, z: -296.2 },
+            { x: -1.95, y: 2.5, z: -297.3 }, { x: -0.65, y: 2.5, z: -297.3 }, { x: 0.65, y: 2.5, z: -297.3 }, { x: 1.95, y: 2.5, z: -297.3 }
+          ],
+          coins: [
+            { x: 0, y: 3.6, z: -19.5 }, { x: 0, y: 0.85, z: -42 },
+            { x: 0, y: 0.85, z: -93 }, { x: 0, y: 0.85, z: -141 },
+            { x: 0, y: 5.8, z: -165 }, { x: 0, y: 3.35, z: -199 },
+            { x: 0, y: 3.35, z: -253 }, { x: 0, y: 6.2, z: -275 },
+            { x: 0, y: 3.35, z: -302 }, { x: 0, y: 3.35, z: -305 }
+          ],
+          finishZ: -309
         }
       ];
 
@@ -2002,6 +2250,9 @@
       let dynamicProps = [];
       let coins = [];
       let checkpoints = [];
+      let jumpPads = [];
+      let pushBlocks = [];
+      let staticWalls = [];
       let beatNeonMats = [];
       let beatGateGroups = [];
       let scrollingRampTexs = [];
@@ -2045,6 +2296,9 @@
         dynamicProps = [];
         coins = [];
         checkpoints = [];
+        jumpPads = [];
+        pushBlocks = [];
+        staticWalls = [];
         beatNeonMats = [];
         beatGateGroups = [];
         scrollingRampTexs = [];
@@ -2897,6 +3151,131 @@
           });
         });
 
+        // Build Jump Pads (Going Balls spring launch pads)
+        if (lv.jumpPads && lv.jumpPads.length) {
+          const padBaseMat = new THREE.MeshStandardMaterial({ color: 0x1e272e, roughness: 0.35, metalness: 0.7 });
+          const padGlowMat = new THREE.MeshStandardMaterial({
+            color: 0x00f5d4,
+            emissive: 0x00d2d3,
+            emissiveIntensity: 0.85,
+            roughness: 0.2,
+            metalness: 0.3
+          });
+          beatNeonMats.push(padGlowMat);
+          lv.jumpPads.forEach((jp) => {
+            const g = new THREE.Group();
+            g.position.set(jp.x, jp.y, jp.z);
+
+            const base = new THREE.Mesh(new THREE.BoxGeometry(jp.w, 0.16, jp.l), padBaseMat);
+            base.position.y = 0.08;
+            base.receiveShadow = true;
+            g.add(base);
+
+            const plate = new THREE.Mesh(new THREE.BoxGeometry(jp.w * 0.84, 0.14, jp.l * 0.84), padGlowMat);
+            plate.position.y = 0.2;
+            plate.castShadow = true;
+            g.add(plate);
+
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(Math.min(jp.w, jp.l) * 0.34, 0.08, 8, 24),
+              new THREE.MeshBasicMaterial({ color: 0xffffff })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0.29;
+            g.add(ring);
+
+            levelGroup.add(g);
+            jumpPads.push({
+              ...jp,
+              cooldown: 0,
+              bounceAnim: 0,
+              plateMesh: plate,
+              ringMesh: ring
+            });
+          });
+        }
+
+        // Build Pushable Blocks (corridor obstacles & push-to-bridge gap blocks)
+        if (lv.pushBlocks && lv.pushBlocks.length) {
+          lv.pushBlocks.forEach((pb) => {
+            const isBridge = !!pb.bridgeSlot;
+            const blockGroup = new THREE.Group();
+            blockGroup.position.set(pb.x, pb.y, pb.z);
+
+            const bodyMat = new THREE.MeshStandardMaterial({
+              map: crateTex,
+              bumpMap: crateBumpTex,
+              bumpScale: 0.06,
+              color: isBridge ? 0xffeaa7 : 0xdfe6e9,
+              roughness: 0.48,
+              metalness: 0.18
+            });
+            const body = new THREE.Mesh(new THREE.BoxGeometry(pb.w, pb.h, pb.d), bodyMat);
+            body.castShadow = true;
+            body.receiveShadow = true;
+            blockGroup.add(body);
+
+            const trimColor = isBridge ? 0x00f5d4 : 0xffa502;
+            const bTrimMat = new THREE.MeshStandardMaterial({
+              color: trimColor,
+              emissive: trimColor,
+              emissiveIntensity: 0.45,
+              roughness: 0.25,
+              metalness: 0.5
+            });
+            const topFrame = new THREE.Mesh(new THREE.BoxGeometry(pb.w * 1.03, 0.14, pb.d * 1.03), bTrimMat);
+            topFrame.position.y = pb.h * 0.5 - 0.06;
+            blockGroup.add(topFrame);
+            const botFrame = new THREE.Mesh(new THREE.BoxGeometry(pb.w * 1.03, 0.14, pb.d * 1.03), bTrimMat);
+            botFrame.position.y = -pb.h * 0.5 + 0.06;
+            blockGroup.add(botFrame);
+
+            levelGroup.add(blockGroup);
+
+            let slotMesh = null;
+            if (isBridge) {
+              const s = pb.bridgeSlot;
+              const slotGeo = new THREE.BoxGeometry(s.w, 0.22, s.l);
+              const slotMat = new THREE.MeshBasicMaterial({
+                color: 0x00f5d4,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.72
+              });
+              slotMesh = new THREE.Mesh(slotGeo, slotMat);
+              slotMesh.position.set(s.x, s.y - 0.12, s.z);
+              levelGroup.add(slotMesh);
+            }
+
+            pushBlocks.push({
+              ...pb,
+              vx: 0,
+              vz: 0,
+              locked: false,
+              mesh: blockGroup,
+              trimMat: bTrimMat,
+              slotMesh
+            });
+          });
+        }
+
+        // Build Static Jump-Over Walls (obstacles designed to be cleared via Jump Pads)
+        if (lv.walls && lv.walls.length) {
+          const wallMat = new THREE.MeshStandardMaterial({
+            map: moverHazardTex,
+            roughness: 0.32,
+            metalness: 0.45
+          });
+          lv.walls.forEach((w) => {
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w.w, w.h, w.d), wallMat);
+            mesh.position.set(w.x, w.y, w.z);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            levelGroup.add(mesh);
+            staticWalls.push(w);
+          });
+        }
+
         // Decor
         buildDecorClouds(lv, idx);
 
@@ -3400,6 +3779,160 @@
               state.shakeTime = 0.18;
               sfx.bump();
               spawnParticles(state.ballPos, 0xffa502, 10, 7);
+            }
+          }
+        }
+
+        // 5c. Update & Trigger Jump Pads
+        for (let i = 0; i < jumpPads.length; i++) {
+          const jp = jumpPads[i];
+          if (jp.cooldown > 0) jp.cooldown = Math.max(0, jp.cooldown - dt);
+          if (jp.bounceAnim > 0) {
+            jp.bounceAnim = Math.max(0, jp.bounceAnim - dt * 4.2);
+            const lift = Math.sin(jp.bounceAnim * Math.PI) * 0.35;
+            jp.plateMesh.position.y = 0.2 + lift;
+            jp.ringMesh.position.y = 0.29 + lift * 1.4;
+            jp.ringMesh.scale.setScalar(1 + lift * 0.9);
+          }
+          if (
+            jp.cooldown <= 0 &&
+            Math.abs(state.ballPos.x - jp.x) <= jp.w * 0.5 + BALL_RADIUS * 0.4 &&
+            Math.abs(state.ballPos.z - jp.z) <= jp.l * 0.5 + BALL_RADIUS * 0.4 &&
+            state.ballPos.y - BALL_RADIUS <= jp.y + 0.52 &&
+            state.ballPos.y >= jp.y - 0.25
+          ) {
+            state.ballVel.y = jp.jumpVy || 13.5;
+            if (jp.boostVz) {
+              state.ballVel.z = Math.min(state.ballVel.z, -jp.boostVz);
+            }
+            state.grounded = false;
+            jp.cooldown = 0.35;
+            jp.bounceAnim = 1.0;
+            sfx.jumpPad();
+            spawnParticles(new THREE.Vector3(jp.x, jp.y + 0.35, jp.z), 0x00f5d4, 14, 7.5);
+          }
+        }
+
+        // 5d. Update & Collide Pushable Blocks (Corridor Shove & Push-to-Bridge)
+        for (let i = 0; i < pushBlocks.length; i++) {
+          const b = pushBlocks[i];
+          if (b.locked) continue;
+
+          // Sphere vs AABB push interaction
+          const cx = Math.max(b.x - b.w * 0.5, Math.min(state.ballPos.x, b.x + b.w * 0.5));
+          const cy = Math.max(b.y - b.h * 0.5, Math.min(state.ballPos.y, b.y + b.h * 0.5));
+          const cz = Math.max(b.z - b.d * 0.5, Math.min(state.ballPos.z, b.z + b.d * 0.5));
+          const dx = state.ballPos.x - cx;
+          const dy = state.ballPos.y - cy;
+          const dz = state.ballPos.z - cz;
+          const dSq = dx * dx + dy * dy + dz * dz;
+
+          if (dSq < BALL_RADIUS * BALL_RADIUS && dSq > 0.00001) {
+            const dist = Math.sqrt(dSq);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const nz = dz / dist;
+            const overlap = BALL_RADIUS - dist;
+
+            if (ny > 0.72) {
+              // Ball landing on top of the pushable block
+              state.ballPos.y += overlap;
+              if (state.ballVel.y < 0) state.ballVel.y = 0;
+              state.grounded = true;
+            } else {
+              // Horizontal push! Ball gives weighty shove to the block
+              state.ballPos.x += nx * overlap * 0.38;
+              state.ballPos.z += nz * overlap * 0.38;
+              b.x -= nx * overlap * 0.62;
+              b.z -= nz * overlap * 0.62;
+
+              const vn = state.ballVel.x * nx + state.ballVel.z * nz;
+              if (vn < 0) {
+                const pushSpeed = Math.min(9.5, Math.abs(vn) * 0.85 + 2.2);
+                b.vx = -nx * pushSpeed;
+                b.vz = -nz * pushSpeed;
+                state.ballVel.x *= 0.84;
+                state.ballVel.z *= 0.84;
+              }
+            }
+          }
+
+          // Integrate block slide with weighty friction
+          b.x += b.vx * dt;
+          b.z += b.vz * dt;
+          b.vx *= 0.86;
+          b.vz *= 0.86;
+          if (Math.abs(b.vx) < 0.02) b.vx = 0;
+          if (Math.abs(b.vz) < 0.02) b.vz = 0;
+
+          if (b.minX !== undefined) b.x = Math.max(b.minX, b.x);
+          if (b.maxX !== undefined) b.x = Math.min(b.maxX, b.x);
+          if (b.minZ !== undefined) b.z = Math.max(b.minZ, b.z);
+          if (b.maxZ !== undefined) b.z = Math.min(b.maxZ, b.z);
+
+          b.mesh.position.set(b.x, b.y, b.z);
+
+          // Check if bridge block reached its target chasm slot
+          if (b.bridgeSlot) {
+            const s = b.bridgeSlot;
+            if (Math.abs(b.x - s.x) < s.w * 0.55 && Math.abs(b.z - s.z) < s.l * 0.52) {
+              b.locked = true;
+              b.vx = 0;
+              b.vz = 0;
+              b.x = s.x;
+              b.y = s.y - b.h * 0.5;
+              b.z = s.z;
+              b.mesh.position.set(b.x, b.y, b.z);
+              b.mesh.scale.set(s.w / b.w, 1, s.l / b.d);
+              b.trimMat.color.setHex(0x2ed573);
+              b.trimMat.emissive.setHex(0x2ed573);
+              b.trimMat.emissiveIntensity = 0.85;
+              if (b.slotMesh) b.slotMesh.visible = false;
+              trackColliders.push({
+                type: 'wide',
+                x: s.x,
+                y: s.y,
+                z: s.z,
+                w: s.w,
+                l: s.l,
+                rotY: 0,
+                rails: false
+              });
+              sfx.blockLock();
+              spawnParticles(new THREE.Vector3(s.x, s.y + 0.3, s.z), 0x2ed573, 18, 7);
+              showToast('🌉 積木橋樑已就位！');
+            }
+          }
+        }
+
+        // 5e. Static Jump-Over Walls Collision
+        for (let i = 0; i < staticWalls.length; i++) {
+          const w = staticWalls[i];
+          const cx = Math.max(w.x - w.w * 0.5, Math.min(state.ballPos.x, w.x + w.w * 0.5));
+          const cy = Math.max(w.y - w.h * 0.5, Math.min(state.ballPos.y, w.y + w.h * 0.5));
+          const cz = Math.max(w.z - w.d * 0.5, Math.min(state.ballPos.z, w.z + w.d * 0.5));
+          const dx = state.ballPos.x - cx;
+          const dy = state.ballPos.y - cy;
+          const dz = state.ballPos.z - cz;
+          const dSq = dx * dx + dy * dy + dz * dz;
+          if (dSq < BALL_RADIUS * BALL_RADIUS && dSq > 0.00001) {
+            const dist = Math.sqrt(dSq);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const nz = dz / dist;
+            const overlap = BALL_RADIUS - dist;
+            state.ballPos.x += nx * overlap;
+            state.ballPos.y += ny * overlap;
+            state.ballPos.z += nz * overlap;
+            const vn = state.ballVel.x * nx + state.ballVel.y * ny + state.ballVel.z * nz;
+            if (vn < 0) {
+              state.ballVel.x -= 1.35 * vn * nx;
+              state.ballVel.y -= 1.15 * vn * ny;
+              state.ballVel.z -= 1.35 * vn * nz;
+              if (ny < 0.7) {
+                state.shakeTime = 0.12;
+                sfx.bump();
+              }
             }
           }
         }
