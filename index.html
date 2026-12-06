@@ -1032,10 +1032,10 @@
       const LEVELS = [
         {
           name: '雲端啟程',
-          sky: ['#0077ff', '#48dbfb', '#ffecd2'],
-          fogColor: 0x87e0ff,
-          trackColors: ['#f6b93b', '#e58e26', '#ffffff'],
-          beamColors: ['#ff6b6b', '#ee5253', '#ffeaa7'],
+          sky: ['#0a2558', '#1b6ec2', '#74c0fc'],
+          fogColor: 0x3b8ed6,
+          trackColors: ['#e68a1e', '#b85d0a', '#fff3c4'],
+          beamColors: ['#e84148', '#b71c1c', '#ffeaa7'],
           segments: [
             // Start wide platform
             { x: 0, y: 0, z: -12, w: 6.5, l: 28, type: 'wide', rails: true },
@@ -1087,10 +1087,10 @@
         },
         {
           name: '疾風平衡',
-          sky: ['#ff5e62', '#ff9966', '#ffeaa7'],
-          fogColor: 0xffb88c,
-          trackColors: ['#1e90ff', '#3742fa', '#ffffff'],
-          beamColors: ['#ffa502', '#ff7f50', '#ffffff'],
+          sky: ['#26103d', '#b83227', '#f0932b'],
+          fogColor: 0x9e3832,
+          trackColors: ['#1662d4', '#0b3a8a', '#e8f4ff'],
+          beamColors: ['#f39c12', '#c05600', '#ffffff'],
           segments: [
             { x: 0, y: 0, z: -11, w: 6.0, l: 26, type: 'wide', rails: true },
             // Narrow beam 1
@@ -1149,10 +1149,10 @@
         },
         {
           name: '天際試煉',
-          sky: ['#1e1b4b', '#6c5ce7', '#fd79a8'],
-          fogColor: 0x9b72cf,
-          trackColors: ['#00cec9', '#0984e3', '#ffeaa7'],
-          beamColors: ['#e84393', '#d63031', '#ffffff'],
+          sky: ['#090724', '#2c1e68', '#a63474'],
+          fogColor: 0x38226b,
+          trackColors: ['#00a8a3', '#006870', '#ffeaa7'],
+          beamColors: ['#e84393', '#a31545', '#ffffff'],
           segments: [
             { x: 0, y: 0, z: -11, w: 5.8, l: 26, type: 'wide', rails: true },
             // Fast ramp jump
@@ -1219,10 +1219,10 @@
         },
         {
           name: '霓虹峽谷',
-          sky: ['#0f2027', '#2c5364', '#00f2fe'],
-          fogColor: 0x38ada9,
-          trackColors: ['#2d3436', '#00cec9', '#fd79a8'],
-          beamColors: ['#fdcb6e', '#e17055', '#ffffff'],
+          sky: ['#050b14', '#0e2838', '#008c9e'],
+          fogColor: 0x0d2636,
+          trackColors: ['#1b232b', '#00d2d3', '#ff2e93'],
+          beamColors: ['#f7b731', '#c46200', '#ffffff'],
           segments: [
             { x: 0, y: 0, z: -11, w: 6.0, l: 26, type: 'wide', rails: true },
             { x: 0, y: 0, z: -36, w: 7.4, l: 26, type: 'wide' },
@@ -1279,10 +1279,10 @@
         },
         {
           name: '熔岩斷橋',
-          sky: ['#2c003e', '#d63031', '#fdcb6e'],
-          fogColor: 0xe17055,
-          trackColors: ['#e17055', '#d63031', '#ffeaa7'],
-          beamColors: ['#f9ca24', '#f0932b', '#ffffff'],
+          sky: ['#14031c', '#6b1010', '#d35400'],
+          fogColor: 0x5c1814,
+          trackColors: ['#c84622', '#821c10', '#ffd32a'],
+          beamColors: ['#f39c12', '#b85d00', '#ffffff'],
           segments: [
             { x: 0, y: 0, z: -11, w: 6.0, l: 26, type: 'wide', rails: true },
             // Island hopping double ramps
@@ -1342,10 +1342,10 @@
         },
         {
           name: '極光之巔',
-          sky: ['#091e3a', '#00b894', '#81ecec'],
-          fogColor: 0x00cec9,
-          trackColors: ['#0984e3', '#74b9ff', '#ffeaa7'],
-          beamColors: ['#ff7675', '#d63031', '#ffffff'],
+          sky: ['#030b1c', '#083a4a', '#16a085'],
+          fogColor: 0x093444,
+          trackColors: ['#1260cc', '#083578', '#74f9ff'],
+          beamColors: ['#eb4d4b', '#a81c1c', '#ffffff'],
           segments: [
             { x: 0, y: 0, z: -11, w: 6.0, l: 26, type: 'wide', rails: true },
             { x: 0, y: 0, z: -38, w: 7.6, l: 30, type: 'wide' },
@@ -1425,7 +1425,7 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
+      renderer.toneMappingExposure = 0.96;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       container.appendChild(renderer.domElement);
@@ -1434,12 +1434,12 @@
       pmremGenerator.compileEquirectangularShader();
       let currentEnvRT = null;
 
-      // 3-Point Lighting: Hemisphere + Warm Key Sun + Cool/Themed Rim Light
-      const hemiLight = new THREE.HemisphereLight(0xdff2ff, 0x26324d, 0.48);
+      // 3-Point Lighting: Hemisphere (low fill for deep shadows) + Warm Key Sun + Cool/Themed Rim Light
+      const hemiLight = new THREE.HemisphereLight(0xcfe8ff, 0x162033, 0.34);
       scene.add(hemiLight);
 
-      const dirLight = new THREE.DirectionalLight(0xfff4e0, 1.25);
-      dirLight.position.set(22, 32, 16);
+      const dirLight = new THREE.DirectionalLight(0xfff2dc, 1.38);
+      dirLight.position.set(26, 28, 12);
       dirLight.castShadow = true;
       const shadowRes = window.innerWidth > 900 ? 2048 : 1024;
       dirLight.shadow.mapSize.width = shadowRes;
@@ -1742,14 +1742,14 @@
         cloudInst.instanceMatrix.needsUpdate = true;
         levelGroup.add(cloudInst);
 
-        // 2. InstancedMesh Floating Sky Monoliths + Glowing Accent Bands (strong parallax & scale)
+        // 2. InstancedMesh Floating Sky Monoliths + Glowing Accent Bands (deeper tone so track pops)
         const pillarGeo = new THREE.BoxGeometry(1, 1, 1);
         const pillarMat = new THREE.MeshStandardMaterial({
-          color: levelDef.fogColor,
-          roughness: 0.55,
-          metalness: 0.25,
+          color: new THREE.Color(levelDef.sky[0]).lerp(new THREE.Color(levelDef.fogColor), 0.45),
+          roughness: 0.65,
+          metalness: 0.2,
           transparent: true,
-          opacity: 0.62
+          opacity: 0.52
         });
         const bandMat = new THREE.MeshBasicMaterial({
           color: new THREE.Color(levelDef.trackColors[2]),
@@ -1949,23 +1949,23 @@
         currentEnvRT = nextEnvRT;
         scene.environment = currentEnvRT.texture;
 
-        // Tune rim light & hemisphere light tint to level atmosphere
-        rimLight.color.set(lv.sky[1]).lerp(new THREE.Color(0xffffff), 0.3);
-        hemiLight.groundColor.set(lv.fogColor).multiplyScalar(0.38);
-        scene.fog = new THREE.FogExp2(lv.fogColor, 0.0056);
+        // Tune rim light, shadow fill & linear aerial fog (crisp foreground, smooth distant fade)
+        rimLight.color.set(lv.sky[1]).lerp(new THREE.Color(0xffffff), 0.25);
+        hemiLight.groundColor.set(lv.sky[0]).multiplyScalar(0.35);
+        scene.fog = new THREE.Fog(lv.fogColor, 52, 225);
 
         const wideTex = createWoodTexture(lv.trackColors[0], lv.trackColors[1], lv.trackColors[2]);
         const beamTex = createWoodTexture(lv.beamColors[0], lv.beamColors[1], lv.beamColors[2]);
 
         const trimMat = new THREE.MeshStandardMaterial({
-          color: 0x1e272e,
-          roughness: 0.35,
-          metalness: 0.65
+          color: 0x111827,
+          roughness: 0.3,
+          metalness: 0.72
         });
         const chassisMat = new THREE.MeshStandardMaterial({
-          color: 0x2f3640,
+          color: 0x1e293b,
           roughness: 0.55,
-          metalness: 0.45
+          metalness: 0.5
         });
         const pierAccentMat = new THREE.MeshStandardMaterial({
           color: lv.trackColors[2],
@@ -3071,7 +3071,7 @@
             contactShadowMesh.position.set(state.ballPos.x, bestY + 0.025, state.ballPos.z);
             const scale = 1.0 + h * 0.14;
             contactShadowMesh.scale.setScalar(scale);
-            contactShadowMat.opacity = Math.max(0.06, 0.62 * (1 - h / 7.5));
+            contactShadowMat.opacity = Math.max(0.08, 0.74 * (1 - h / 7.5));
             return;
           }
         }
@@ -3131,7 +3131,7 @@
         // Move sky dome, horizon landmark & 3-point lights with ball
         skyDome.position.copy(state.ballPos);
         skyLandmarkGroup.position.set(state.ballPos.x * 0.25, 0, state.ballPos.z);
-        dirLight.position.set(state.ballPos.x + 22, state.ballPos.y + 32, state.ballPos.z + 16);
+        dirLight.position.set(state.ballPos.x + 26, state.ballPos.y + 28, state.ballPos.z + 12);
         dirLight.target.position.copy(state.ballPos);
         rimLight.position.set(state.ballPos.x - 18, state.ballPos.y + 12, state.ballPos.z - 24);
         rimLight.target.position.copy(state.ballPos);
