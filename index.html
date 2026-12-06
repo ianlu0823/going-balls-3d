@@ -400,6 +400,83 @@
       box-shadow: 0 6px 16px rgba(255, 165, 2, 0.22);
     }
 
+    .skin-section {
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .skin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.85);
+      margin-bottom: 6px;
+    }
+
+    .wallet-pill {
+      color: #ffd32a;
+      background: rgba(255, 211, 42, 0.14);
+      border: 1px solid rgba(255, 211, 42, 0.35);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 11.5px;
+    }
+
+    .skin-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .skin-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .skin-chip.active {
+      border-color: #00f5d4;
+      background: rgba(0, 245, 212, 0.18);
+      box-shadow: 0 4px 12px rgba(0, 245, 212, 0.22);
+    }
+
+    .skin-chip.locked {
+      opacity: 0.78;
+    }
+
+    .skin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+
+    .skin-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      overflow: hidden;
+    }
+
+    .skin-cost {
+      font-size: 9.5px;
+      color: #ffd32a;
+      font-weight: 800;
+    }
+
     .controls-hint {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -599,6 +676,13 @@
           <span class="lv-name">機關殿堂</span>
         </button>
       </div>
+      <div class="skin-section">
+        <div class="skin-header">
+          <span>🎨 滾球造型商店</span>
+          <span class="wallet-pill" id="wallet-coins">🪙 0</span>
+        </div>
+        <div class="skin-strip" id="skin-strip"></div>
+      </div>
       <div class="controls-hint">
         <div class="hint-box">
           <strong>📱 手機觸控</strong>
@@ -779,6 +863,21 @@
         blockLock() {
           this.playTone(392.0, 'triangle', 0.14, 0.18);
           setTimeout(() => this.playTone(587.33, 'triangle', 0.24, 0.2), 80);
+        }
+        bumper() {
+          this.playTone(620, 'sine', 0.12, 0.18, 1080);
+          setTimeout(() => this.playTone(880, 'triangle', 0.1, 0.12, 1320), 35);
+        }
+        boost() {
+          this.playTone(300, 'sawtooth', 0.22, 0.11, 920);
+        }
+        portal() {
+          this.playTone(420, 'sine', 0.24, 0.16, 1280);
+          setTimeout(() => this.playTone(980, 'triangle', 0.22, 0.14, 480), 75);
+        }
+        unlockSkin() {
+          this.playTone(587.33, 'triangle', 0.15, 0.16);
+          setTimeout(() => this.playTone(880, 'triangle', 0.24, 0.18), 90);
         }
         fall() {
           this.playTone(340, 'sine', 0.45, 0.16, 90);
@@ -1071,6 +1170,118 @@
         return tex;
       }
 
+      const BALL_SKINS = [
+        { id: 'racer', name: '賽車鋼球', cost: 0, swatch: 'linear-gradient(135deg,#f5f6fa,#ff4757,#1e90ff)', metalness: 0.65, roughness: 0.18, emissive: 0x000000, emissiveIntensity: 0 },
+        { id: 'basket', name: '熱血籃球', cost: 50, swatch: 'linear-gradient(135deg,#ff7f50,#d35400)', metalness: 0.08, roughness: 0.68, emissive: 0x000000, emissiveIntensity: 0 },
+        { id: 'plasma', name: '霓虹電漿', cost: 100, swatch: 'linear-gradient(135deg,#111827,#00f5d4,#ff2e93)', metalness: 0.72, roughness: 0.16, emissive: 0x00d2d3, emissiveIntensity: 0.35 },
+        { id: 'gold', name: '純金王者', cost: 150, swatch: 'linear-gradient(135deg,#fff3a1,#ffd32a,#b8860b)', metalness: 0.92, roughness: 0.12, emissive: 0x5c3c00, emissiveIntensity: 0.15 },
+        { id: 'lava', name: '熔岩核心', cost: 200, swatch: 'linear-gradient(135deg,#1c1917,#ff4500,#ffd32a)', metalness: 0.35, roughness: 0.38, emissive: 0xff4500, emissiveIntensity: 0.45 },
+        { id: 'cosmic', name: '星際大理', cost: 250, swatch: 'linear-gradient(135deg,#0f0c29,#6c5ce7,#00f5d4)', metalness: 0.55, roughness: 0.18, emissive: 0x3b2d99, emissiveIntensity: 0.28 }
+      ];
+
+      function createBallSkinTexture(skinId) {
+        if (skinId === 'racer') return createBallTexture();
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+
+        if (skinId === 'basket') {
+          ctx.fillStyle = '#e67e22';
+          ctx.fillRect(0, 0, 512, 256);
+          ctx.fillStyle = '#d35400';
+          for (let i = 0; i < 600; i++) {
+            ctx.fillRect(Math.random() * 512, Math.random() * 256, 3, 3);
+          }
+          ctx.strokeStyle = '#1e272e';
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.moveTo(0, 128); ctx.lineTo(512, 128);
+          for (let x = 0; x < 512; x += 128) {
+            ctx.moveTo(x, 0); ctx.lineTo(x, 256);
+          }
+          ctx.stroke();
+        } else if (skinId === 'plasma') {
+          ctx.fillStyle = '#111827';
+          ctx.fillRect(0, 0, 512, 256);
+          ctx.fillStyle = '#00f5d4';
+          ctx.fillRect(0, 108, 512, 40);
+          ctx.fillStyle = '#ff2e93';
+          ctx.fillRect(0, 64, 512, 16);
+          ctx.fillRect(0, 176, 512, 16);
+          ctx.fillStyle = '#ffffff';
+          for (let x = 0; x < 512; x += 64) {
+            ctx.fillRect(x, 0, 8, 256);
+          }
+        } else if (skinId === 'gold') {
+          const g = ctx.createLinearGradient(0, 0, 512, 256);
+          g.addColorStop(0, '#fff7b2');
+          g.addColorStop(0.5, '#ffd32a');
+          g.addColorStop(1, '#c78c06');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 512, 256);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 118, 512, 20);
+          ctx.fillStyle = '#996515';
+          for (let x = 0; x < 512; x += 64) {
+            ctx.beginPath();
+            ctx.arc(x + 32, 64, 14, 0, Math.PI * 2);
+            ctx.arc(x + 32, 192, 14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (skinId === 'lava') {
+          ctx.fillStyle = '#1c1917';
+          ctx.fillRect(0, 0, 512, 256);
+          ctx.strokeStyle = '#ff5722';
+          ctx.lineWidth = 14;
+          for (let x = 0; x < 512; x += 85) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x + 30, 85);
+            ctx.lineTo(x - 15, 170);
+            ctx.lineTo(x + 25, 256);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = '#ffd32a';
+          ctx.lineWidth = 5;
+          for (let x = 0; x < 512; x += 85) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x + 30, 85);
+            ctx.lineTo(x - 15, 170);
+            ctx.lineTo(x + 25, 256);
+            ctx.stroke();
+          }
+        } else {
+          // cosmic marble
+          const g = ctx.createLinearGradient(0, 0, 512, 256);
+          g.addColorStop(0, '#0f0c29');
+          g.addColorStop(0.5, '#4834d4');
+          g.addColorStop(1, '#00d2d3');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 512, 256);
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+          ctx.lineWidth = 8;
+          for (let y = 40; y < 240; y += 60) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.bezierCurveTo(170, y - 35, 340, y + 35, 512, y);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#ffffff';
+          for (let i = 0; i < 80; i++) {
+            ctx.beginPath();
+            ctx.arc(Math.random() * 512, Math.random() * 256, 2 + Math.random() * 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        return tex;
+      }
+
       function createBallTexture() {
         const c = document.createElement('canvas');
         c.width = 512;
@@ -1270,8 +1481,8 @@
             { x: 7.0, y: 0, z: -72, w: 5.5, l: 12, type: 'ramp', slopeEndY: 2.6 },
             // Gap of ~5.5 units -> Landing platform
             { x: 7.0, y: 0.4, z: -96, w: 6.4, l: 25, type: 'wide' },
-            // Narrow balance beam
-            { x: 7.0, y: 0.4, z: -119, w: 2.2, l: 22, type: 'beam' },
+            // Twin metallic pipe rails
+            { x: 7.0, y: 0.4, z: -119, w: 2.2, l: 22, type: 'pipes' },
             // Final wide sprint with bowling pins & finish
             { x: 7.0, y: 0.4, z: -145, w: 6.8, l: 32, type: 'wide', rails: true },
             { x: 7.0, y: 0.4, z: -165, w: 7.4, l: 10, type: 'finish' }
@@ -1281,6 +1492,13 @@
           ],
           movers: [
             { x: 7.0, y: 1.25, z: -98, w: 2.2, h: 1.5, d: 1.2, range: 2.0, speed: 1.9, phase: 0 }
+          ],
+          bumpers: [
+            { x: 5.2, y: 0.4, z: -90, r: 0.68 },
+            { x: 8.8, y: 0.4, z: -90, r: 0.68 }
+          ],
+          boostPads: [
+            { x: 7.0, y: 0, z: -62, w: 3.4, l: 5.2, speed: 18 }
           ],
           sweepers: [],
           crates: [
@@ -1345,6 +1563,12 @@
           ],
           sweepers: [
             { x: 0, y: 0.65, z: -57, length: 6.8, speed: 1.75 }
+          ],
+          pendulums: [
+            { x: 0, y: 0.75, z: -48, armLen: 5.2, span: 7.8, maxAngle: 0.68, speed: 2.1, phase: 0 }
+          ],
+          boostPads: [
+            { x: -8.0, y: 0.5, z: -172, w: 1.7, l: 5.2, speed: 18.5 }
           ],
           crates: [
             { x: -9.1, y: 1.55, z: -202 },
@@ -1413,6 +1637,16 @@
             { x: 0, y: 1.25, z: -55, length: 6.8, speed: 2.1 },
             { x: 0, y: 1.25, z: -206, length: 7.0, speed: -2.35 }
           ],
+          pendulums: [
+            { x: 0, y: 1.35, z: -195, armLen: 5.2, span: 7.8, maxAngle: 0.72, speed: 2.3, phase: 0.5 }
+          ],
+          bumpers: [
+            { x: -2.0, y: 0.6, z: -48, r: 0.7 },
+            { x: 2.0, y: 0.6, z: -48, r: 0.7 }
+          ],
+          portals: [
+            { inX: 0, inY: 0.6, inZ: -74, outX: 4.2, outY: 0.6, outZ: -94, exitSpeed: 12 }
+          ],
           crates: [
             { x: 3.1, y: 1.15, z: -120 },
             { x: 4.2, y: 1.15, z: -120 },
@@ -1454,8 +1688,8 @@
             { x: 6.1, y: 0, z: -70.5, w: 5.8, l: 16, rotY: -0.25, type: 'wide' },
             // Checkpoint 1
             { x: 8.2, y: 0, z: -87, w: 6.4, l: 20, type: 'wide' },
-            // Beam + Island + Ramp 1
-            { x: 8.2, y: 0, z: -107, w: 2.1, l: 22, type: 'beam' },
+            // Twin Pipe Rails + Island + Ramp 1
+            { x: 8.2, y: 0, z: -107, w: 2.1, l: 22, type: 'pipes' },
             { x: 8.2, y: 0, z: -127, w: 6.2, l: 20, type: 'wide' },
             { x: 8.2, y: 0, z: -142, w: 4.8, l: 12, type: 'ramp', slopeEndY: 3.2 },
             // Twin Sweeper Arena
@@ -1473,6 +1707,12 @@
           ],
           movers: [
             { x: 8.2, y: 0.85, z: -127, w: 2.3, h: 1.6, d: 1.2, range: 2.0, speed: 2.6, phase: 0 }
+          ],
+          movingPlatforms: [
+            { x: 8.2, y: 0.55, z: -151, w: 4.6, l: 5.6, axis: 'x', range: 2.0, speed: 1.5, phase: 0 }
+          ],
+          boostPads: [
+            { x: 8.2, y: 0, z: -133, w: 3.4, l: 5.0, speed: 19 }
           ],
           sweepers: [
             { x: 0, y: 0.65, z: -36, length: 6.8, speed: 1.95 },
@@ -1521,9 +1761,8 @@
             { x: -8.2, y: 0.8, z: -158, w: 7.4, l: 56, type: 'wide' },
             // Checkpoint 2
             { x: -8.2, y: 0.8, z: -194, w: 6.4, l: 18, type: 'wide' },
-            // Offset dual balance beams with wide mid-pad
+            // Offset dual balance beams with timed retracting bridge!
             { x: -8.2, y: 0.8, z: -214, w: 2.0, l: 22, type: 'beam' },
-            { x: -5.8, y: 0.8, z: -229, w: 7.2, l: 10, type: 'wide' },
             { x: -3.4, y: 0.8, z: -244, w: 2.0, l: 22, type: 'beam' },
             // Final Sprint
             { x: -3.4, y: 0.8, z: -273, w: 7.4, l: 38, type: 'wide', rails: true },
@@ -1540,6 +1779,17 @@
           ],
           sweepers: [
             { x: -8.2, y: 1.45, z: -158, length: 7.0, speed: 2.3 }
+          ],
+          pendulums: [
+            { x: -8.2, y: 1.55, z: -148, armLen: 5.2, span: 7.6, maxAngle: 0.72, speed: 2.4, phase: 0 },
+            { x: -8.2, y: 1.55, z: -168, armLen: 5.2, span: 7.6, maxAngle: 0.72, speed: 2.4, phase: Math.PI }
+          ],
+          retractBridges: [
+            { x: -5.8, y: 0.8, z: -229, w: 7.4, l: 11.0, speed: 1.25, phase: 0, dir: 1 }
+          ],
+          bumpers: [
+            { x: -1.8, y: 0.8, z: -82, r: 0.7 },
+            { x: 1.8, y: 0.8, z: -82, r: 0.7 }
           ],
           crates: [
             { x: -1.1, y: 1.35, z: -95 },
@@ -1582,8 +1832,8 @@
             { x: 2.2, y: 0.6, z: -129, w: 5.8, l: 16, rotY: -0.24, type: 'wide' },
             { x: 4.2, y: 0.6, z: -144, w: 6.4, l: 16, type: 'wide' },
             { x: 2.1, y: 0.6, z: -159, w: 5.8, l: 16, rotY: 0.24, type: 'wide' },
-            // Long Sky Balance Beam
-            { x: 0, y: 0.6, z: -178, w: 2.0, l: 24, type: 'beam' },
+            // Long Sky Twin Pipe Rails
+            { x: 0, y: 0.6, z: -178, w: 2.0, l: 24, type: 'pipes' },
             // Checkpoint 2
             { x: 0, y: 0.6, z: -199, w: 6.8, l: 20, type: 'wide' },
             // Twin Sweeper Arena
@@ -1607,6 +1857,15 @@
             { x: 0, y: 0.65, z: -38, length: 7.0, speed: 2.2 },
             { x: 0, y: 1.25, z: -220, length: 7.2, speed: 2.3 },
             { x: 0, y: 1.25, z: -238, length: 7.2, speed: -2.45 }
+          ],
+          movingPlatforms: [
+            { x: 0, y: 1.4, z: -66.5, w: 4.8, l: 5.6, axis: 'y', range: 1.2, speed: 1.5, phase: 0 }
+          ],
+          portals: [
+            { inX: 4.2, inY: 0.6, inZ: -148, outX: 0, outY: 0.6, outZ: -194, exitSpeed: 12 }
+          ],
+          boostPads: [
+            { x: 0, y: 0.6, z: -246, w: 3.6, l: 5.5, speed: 20 }
           ],
           crates: [
             { x: -1.1, y: 0.55, z: -26 },
@@ -1671,6 +1930,13 @@
             { x: 6.4, y: 1.65, z: -237, length: 7.2, speed: 2.6 },
             { x: 6.4, y: 1.65, z: -254, length: 7.2, speed: -2.75 }
           ],
+          pendulums: [
+            { x: 6.4, y: 1.75, z: -229, armLen: 5.2, span: 7.8, maxAngle: 0.74, speed: 2.5, phase: 0 }
+          ],
+          bumpers: [
+            { x: 1.2, y: 0.5, z: -100, r: 0.7 },
+            { x: 5.2, y: 0.5, z: -108, r: 0.7 }
+          ],
           crates: [
             { x: 0.3, y: 1.55, z: -292 }, { x: 1.4, y: 1.55, z: -292 }, { x: 2.5, y: 1.55, z: -292 },
             { x: 0.85, y: 2.55, z: -292 }, { x: 1.95, y: 2.55, z: -292 }
@@ -1700,7 +1966,7 @@
             { x: 0, y: 0, z: -11, w: 5.6, l: 26, type: 'wide', rails: true },
             { x: 2.2, y: 0, z: -31, w: 5.4, l: 16, rotY: -0.26, type: 'wide' },
             { x: 4.4, y: 0, z: -51, w: 7.4, l: 26, type: 'wide' },
-            { x: 4.4, y: 0, z: -78, w: 1.75, l: 30, type: 'beam' },
+            { x: 4.4, y: 0, z: -78, w: 1.75, l: 30, type: 'pipes' },
             { x: 4.4, y: 0, z: -102, w: 6.2, l: 20, type: 'wide' },
             { x: 4.4, y: 0, z: -117, w: 4.4, l: 12, type: 'ramp', slopeEndY: 3.6 },
             { x: 4.4, y: 0.6, z: -139.5, w: 6.0, l: 20, type: 'wide' },
@@ -1728,6 +1994,13 @@
             { x: 4.4, y: 0.65, z: -51, length: 7.0, speed: 2.5 },
             { x: 0, y: 1.85, z: -273, length: 7.2, speed: 2.75 },
             { x: 0, y: 1.85, z: -291, length: 7.2, speed: -2.85 }
+          ],
+          pendulums: [
+            { x: 0, y: 1.95, z: -265, armLen: 5.2, span: 7.8, maxAngle: 0.75, speed: 2.6, phase: 0 }
+          ],
+          boostPads: [
+            { x: 4.4, y: 0, z: -108, w: 3.4, l: 5.0, speed: 19.5 },
+            { x: 0, y: 1.2, z: -300, w: 3.6, l: 5.5, speed: 20.5 }
           ],
           crates: [
             { x: -1.1, y: 2.15, z: -332 }, { x: 0, y: 2.15, z: -332 }, { x: 1.1, y: 2.15, z: -332 },
@@ -1787,6 +2060,20 @@
             { x: -5.2, y: 1.25, z: -234, length: 7.4, speed: 2.8 },
             { x: -5.2, y: 1.25, z: -252, length: 7.4, speed: -2.95 },
             { x: -5.2, y: 1.25, z: -270, length: 7.4, speed: 2.9 }
+          ],
+          pendulums: [
+            { x: -5.2, y: 1.35, z: -243, armLen: 5.2, span: 8.0, maxAngle: 0.76, speed: 2.7, phase: 0 },
+            { x: -5.2, y: 1.35, z: -261, armLen: 5.2, span: 8.0, maxAngle: 0.76, speed: 2.7, phase: Math.PI }
+          ],
+          bumpers: [
+            { x: -1.8, y: 0.6, z: -72, r: 0.72 },
+            { x: 1.8, y: 0.6, z: -72, r: 0.72 }
+          ],
+          boostPads: [
+            { x: 0, y: 0.6, z: -314, w: 3.6, l: 5.5, speed: 21 }
+          ],
+          portals: [
+            { inX: -5.2, inY: 0.6, inZ: -217, outX: -5.2, outY: 0.6, outZ: -225, exitSpeed: 14 }
           ],
           crates: [
             { x: -1.1, y: 1.95, z: -348 }, { x: 0, y: 1.95, z: -348 }, { x: 1.1, y: 1.95, z: -348 },
@@ -1862,6 +2149,10 @@
           movers: [
             { x: 0, y: 3.05, z: -64, w: 2.4, h: 1.6, d: 1.2, range: 2.0, speed: 2.6, phase: 0 }
           ],
+          bumpers: [
+            { x: -2.0, y: 2.2, z: -55, r: 0.7 },
+            { x: 2.0, y: 2.2, z: -55, r: 0.7 }
+          ],
           sweepers: [
             { x: 0, y: 4.85, z: -186, length: 7.0, speed: 2.4 }
           ],
@@ -1912,6 +2203,9 @@
           ],
           jumpPads: [
             { x: 0, y: 0, z: -137.5, w: 3.8, l: 2.8, jumpVy: 15.0, boostVz: 13.0 }
+          ],
+          boostPads: [
+            { x: 0, y: 0, z: -130, w: 3.4, l: 4.5, speed: 18 }
           ],
           pushBlocks: [
             // Bridge Block 1: push forward into chasm (-28..-36)
@@ -2018,6 +2312,9 @@
           ],
           sweepers: [
             { x: 0, y: 3.15, z: -199, length: 7.2, speed: 2.75 }
+          ],
+          pendulums: [
+            { x: 0, y: 3.25, z: -207, armLen: 5.2, span: 7.8, maxAngle: 0.74, speed: 2.6, phase: 0 }
           ],
           crates: [
             { x: -1.1, y: 3.05, z: -286 }, { x: 0, y: 3.05, z: -286 }, { x: 1.1, y: 3.05, z: -286 },
@@ -2253,6 +2550,12 @@
       let jumpPads = [];
       let pushBlocks = [];
       let staticWalls = [];
+      let pendulums = [];
+      let movingPlatforms = [];
+      let bumpers = [];
+      let boostPads = [];
+      let portals = [];
+      let retractBridges = [];
       let beatNeonMats = [];
       let beatGateGroups = [];
       let scrollingRampTexs = [];
@@ -2299,6 +2602,12 @@
         jumpPads = [];
         pushBlocks = [];
         staticWalls = [];
+        pendulums = [];
+        movingPlatforms = [];
+        bumpers = [];
+        boostPads = [];
+        portals = [];
+        retractBridges = [];
         beatNeonMats = [];
         beatGateGroups = [];
         scrollingRampTexs = [];
@@ -2759,6 +3068,57 @@
               w: seg.w,
               l: seg.l,
               rotY: 0,
+              rails: false
+            });
+          } else if (seg.type === 'pipes') {
+            // Twin Parallel Metallic Pipe Rails (hollow center — iconic Going Balls track!)
+            const group = new THREE.Group();
+            group.position.set(seg.x, seg.y, seg.z);
+            group.rotation.y = rotY;
+
+            const pipeMat = new THREE.MeshStandardMaterial({
+              color: 0xdce6f2,
+              roughness: 0.18,
+              metalness: 0.85,
+              envMapIntensity: 1.4
+            });
+            const pipeGeo = new THREE.CylinderGeometry(0.18, 0.18, seg.l, 14);
+            pipeGeo.rotateX(Math.PI / 2);
+
+            const leftPipe = new THREE.Mesh(pipeGeo, pipeMat);
+            leftPipe.position.set(-0.42, -0.18, 0);
+            leftPipe.castShadow = true;
+            leftPipe.receiveShadow = true;
+            group.add(leftPipe);
+
+            const rightPipe = new THREE.Mesh(pipeGeo, pipeMat);
+            rightPipe.position.set(0.42, -0.18, 0);
+            rightPipe.castShadow = true;
+            rightPipe.receiveShadow = true;
+            group.add(rightPipe);
+
+            // Cross-braces & glowing accent strips beneath the twin pipes
+            const braceGeo = new THREE.BoxGeometry(1.08, 0.14, 0.22);
+            const braceCount = Math.max(2, Math.floor(seg.l / 4.2));
+            for (let bi = 0; bi <= braceCount; bi++) {
+              const bz = -seg.l * 0.46 + (bi / braceCount) * seg.l * 0.92;
+              const brace = new THREE.Mesh(braceGeo, trimMat);
+              brace.position.set(0, -0.36, bz);
+              group.add(brace);
+            }
+            const glowCore = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, seg.l), beatNeonMat);
+            glowCore.position.set(0, -0.44, 0);
+            group.add(glowCore);
+
+            levelGroup.add(group);
+            trackColliders.push({
+              type: 'pipes',
+              x: seg.x,
+              y: seg.y,
+              z: seg.z,
+              w: 1.35,
+              l: seg.l,
+              rotY,
               rails: false
             });
           } else {
@@ -3276,6 +3636,223 @@
           });
         }
 
+        // Build Swinging Pendulums / Wrecking Hammers
+        if (lv.pendulums && lv.pendulums.length) {
+          const rodMat = new THREE.MeshStandardMaterial({ color: 0x2f3542, metalness: 0.75, roughness: 0.25 });
+          const headMat = new THREE.MeshStandardMaterial({ color: 0xff4757, metalness: 0.6, roughness: 0.22 });
+          const ringMat = new THREE.MeshStandardMaterial({ color: 0xffd32a, emissive: 0xffa502, emissiveIntensity: 0.5, roughness: 0.25 });
+          lv.pendulums.forEach((p) => {
+            const pivotY = p.y + (p.armLen || 5.2);
+            const armLen = p.armLen || 5.2;
+            const headR = p.radius || 0.72;
+
+            // Overhead support gantry
+            const gantry = new THREE.Group();
+            const span = p.span || 7.2;
+            const postH = armLen + 0.8;
+            const pGeo = new THREE.CylinderGeometry(0.18, 0.22, postH, 10);
+            const lp = new THREE.Mesh(pGeo, rodMat);
+            lp.position.set(p.x - span * 0.5, p.y + postH * 0.5 - 0.6, p.z);
+            gantry.add(lp);
+            const rp = new THREE.Mesh(pGeo, rodMat);
+            rp.position.set(p.x + span * 0.5, p.y + postH * 0.5 - 0.6, p.z);
+            gantry.add(rp);
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(span + 0.4, 0.35, 0.4), rodMat);
+            beam.position.set(p.x, pivotY, p.z);
+            gantry.add(beam);
+            levelGroup.add(gantry);
+
+            // Swinging arm + wrecking ball head
+            const pivot = new THREE.Group();
+            pivot.position.set(p.x, pivotY, p.z);
+
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, armLen, 10), rodMat);
+            rod.position.y = -armLen * 0.5;
+            rod.castShadow = true;
+            pivot.add(rod);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(headR, 18, 14), headMat);
+            head.position.y = -armLen;
+            head.castShadow = true;
+            pivot.add(head);
+
+            const band = new THREE.Mesh(new THREE.TorusGeometry(headR * 0.98, 0.11, 8, 22), ringMat);
+            band.position.y = -armLen;
+            pivot.add(band);
+
+            levelGroup.add(pivot);
+            pendulums.push({
+              ...p,
+              pivotY,
+              armLen,
+              headR,
+              maxAngle: p.maxAngle || 0.72,
+              speed: p.speed || 2.1,
+              phase: p.phase || 0,
+              pivot,
+              headX: p.x,
+              headY: p.y,
+              velX: 0
+            });
+          });
+        }
+
+        // Build Moving Platforms & Vertical Elevators
+        if (lv.movingPlatforms && lv.movingPlatforms.length) {
+          const mpMat = new THREE.MeshStandardMaterial({
+            map: wideTex,
+            bumpMap: woodBumpTex,
+            bumpScale: 0.03,
+            roughness: 0.32,
+            metalness: 0.35
+          });
+          const thrustMat = new THREE.MeshStandardMaterial({
+            color: 0x00f5d4,
+            emissive: 0x00d2d3,
+            emissiveIntensity: 0.75,
+            roughness: 0.2
+          });
+          beatNeonMats.push(thrustMat);
+          lv.movingPlatforms.forEach((mp) => {
+            const g = new THREE.Group();
+            g.position.set(mp.x, mp.y, mp.z);
+
+            const slab = new THREE.Mesh(new THREE.BoxGeometry(mp.w, 0.85, mp.l), mpMat);
+            slab.position.y = -0.425;
+            slab.receiveShadow = true;
+            slab.castShadow = true;
+            g.add(slab);
+
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(mp.w + 0.28, 0.2, mp.l + 0.28), thrustMat);
+            frame.position.y = -0.12;
+            g.add(frame);
+
+            levelGroup.add(g);
+            movingPlatforms.push({
+              ...mp,
+              baseX: mp.x,
+              baseY: mp.y,
+              baseZ: mp.z,
+              curX: mp.x,
+              curY: mp.y,
+              curZ: mp.z,
+              dx: 0,
+              dy: 0,
+              dz: 0,
+              mesh: g
+            });
+          });
+        }
+
+        // Build Pinball Bumpers
+        if (lv.bumpers && lv.bumpers.length) {
+          const bumpBaseMat = new THREE.MeshStandardMaterial({ color: 0x1e272e, metalness: 0.7, roughness: 0.25 });
+          lv.bumpers.forEach((bp) => {
+            const r = bp.r || 0.72;
+            const g = new THREE.Group();
+            g.position.set(bp.x, bp.y, bp.z);
+
+            const glowMat = new THREE.MeshStandardMaterial({
+              color: 0xff2e93,
+              emissive: 0xff2e93,
+              emissiveIntensity: 0.65,
+              roughness: 0.2,
+              metalness: 0.35
+            });
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.08, 0.95, 18), glowMat);
+            body.position.y = 0.48;
+            body.castShadow = true;
+            g.add(body);
+
+            const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.78, r * 0.88, 0.22, 18), bumpBaseMat);
+            cap.position.y = 1.02;
+            g.add(cap);
+
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(r * 1.04, 0.09, 8, 22),
+              new THREE.MeshBasicMaterial({ color: 0xffd32a })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0.55;
+            g.add(ring);
+
+            levelGroup.add(g);
+            bumpers.push({ ...bp, r, mesh: g, mat: glowMat, hitAnim: 0, cooldown: 0 });
+          });
+        }
+
+        // Build Flat Turbo Boost Strips
+        if (lv.boostPads && lv.boostPads.length) {
+          lv.boostPads.forEach((bp) => {
+            const bTex = rampTex.clone();
+            bTex.needsUpdate = true;
+            bTex.repeat.set(1, Math.max(1, Math.round(bp.l / 3)));
+            scrollingRampTexs.push(bTex);
+            const mat = new THREE.MeshStandardMaterial({
+              map: bTex,
+              emissive: new THREE.Color(0xffd32a),
+              emissiveMap: bTex,
+              emissiveIntensity: 0.85,
+              roughness: 0.25
+            });
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(bp.w, 0.09, bp.l), mat);
+            mesh.position.set(bp.x, bp.y + 0.045, bp.z);
+            mesh.receiveShadow = true;
+            levelGroup.add(mesh);
+            boostPads.push({ ...bp, cooldown: 0 });
+          });
+        }
+
+        // Build Paired Portals (Blue Entry -> Orange Exit)
+        if (lv.portals && lv.portals.length) {
+          const inRingMat = new THREE.MeshStandardMaterial({ color: 0x00d2ff, emissive: 0x00a8ff, emissiveIntensity: 1.1, roughness: 0.15 });
+          const outRingMat = new THREE.MeshStandardMaterial({ color: 0xff9f43, emissive: 0xff6b35, emissiveIntensity: 1.1, roughness: 0.15 });
+          const inDiscMat = new THREE.MeshBasicMaterial({ color: 0x00f5d4, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+          const outDiscMat = new THREE.MeshBasicMaterial({ color: 0xffd32a, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+          lv.portals.forEach((pt) => {
+            const makeGate = (x, y, z, rMat, dMat) => {
+              const g = new THREE.Group();
+              g.position.set(x, y + 1.35, z);
+              const torus = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.16, 12, 32), rMat);
+              g.add(torus);
+              const disc = new THREE.Mesh(new THREE.CircleGeometry(1.18, 24), dMat);
+              g.add(disc);
+              levelGroup.add(g);
+              return { group: g, torus };
+            };
+            const entry = makeGate(pt.inX, pt.inY, pt.inZ, inRingMat, inDiscMat);
+            const exit = makeGate(pt.outX, pt.outY, pt.outZ, outRingMat, outDiscMat);
+            portals.push({ ...pt, entry, exit, cooldown: 0 });
+          });
+        }
+
+        // Build Retracting Bridges (timed sliding chasm bridges)
+        if (lv.retractBridges && lv.retractBridges.length) {
+          const rbMat = new THREE.MeshStandardMaterial({
+            map: sweeperHazardTex,
+            roughness: 0.3,
+            metalness: 0.4
+          });
+          lv.retractBridges.forEach((rb) => {
+            const g = new THREE.Group();
+            g.position.set(rb.x, rb.y, rb.z);
+            const slab = new THREE.Mesh(new THREE.BoxGeometry(rb.w, 0.72, rb.l), rbMat);
+            slab.position.y = -0.36;
+            slab.receiveShadow = true;
+            slab.castShadow = true;
+            g.add(slab);
+            levelGroup.add(g);
+            retractBridges.push({
+              ...rb,
+              speed: rb.speed || 1.35,
+              phase: rb.phase || 0,
+              dir: rb.dir || 1,
+              ext: 1,
+              mesh: g
+            });
+          });
+        }
+
         // Decor
         buildDecorClouds(lv, idx);
 
@@ -3572,6 +4149,9 @@
                   if (state.ballVel.z < -2) {
                     state.ballVel.y = Math.max(state.ballVel.y, (-state.ballVel.z) * slopeRatio * 1.32);
                   }
+                } else if (seg.type === 'pipes') {
+                  // Gentle cradle centering between the two parallel pipes
+                  state.ballVel.x -= localX * 4.2 * dt;
                 }
               } else {
                 // Rolling over the edge: compute true 3D sphere-to-edge normal so ball tips off naturally
@@ -3631,6 +4211,59 @@
                     sfx.bump();
                   }
                 }
+              }
+            }
+          }
+        }
+
+        // 3b. Moving Platforms & Vertical Elevators (update & carry ball smoothly)
+        for (let i = 0; i < movingPlatforms.length; i++) {
+          const mp = movingPlatforms[i];
+          const prevX = mp.curX, prevY = mp.curY, prevZ = mp.curZ;
+          const wave = Math.sin(state.simTime * (mp.speed || 1.4) + (mp.phase || 0)) * (mp.range || 3.5);
+          mp.curX = mp.baseX + (mp.axis === 'x' ? wave : 0);
+          mp.curY = mp.baseY + (mp.axis === 'y' ? wave : 0);
+          mp.curZ = mp.baseZ + (mp.axis === 'z' ? wave : 0);
+          mp.dx = mp.curX - prevX;
+          mp.dy = mp.curY - prevY;
+          mp.dz = mp.curZ - prevZ;
+          mp.mesh.position.set(mp.curX, mp.curY, mp.curZ);
+
+          if (
+            Math.abs(state.ballPos.x - mp.curX) <= mp.w * 0.5 + 0.15 &&
+            Math.abs(state.ballPos.z - mp.curZ) <= mp.l * 0.5 + 0.15
+          ) {
+            const topY = mp.curY + BALL_RADIUS;
+            if (state.ballPos.y <= topY + 0.18 && prevY - BALL_RADIUS >= mp.curY - 0.55) {
+              state.ballPos.x += mp.dx;
+              state.ballPos.z += mp.dz;
+              state.ballPos.y = topY;
+              if (state.ballVel.y < 0) state.ballVel.y = 0;
+              landed = true;
+            }
+          }
+        }
+
+        // 3c. Retracting Bridges (timed open/close solid deck)
+        for (let i = 0; i < retractBridges.length; i++) {
+          const rb = retractBridges[i];
+          const raw = Math.sin(state.simTime * rb.speed + rb.phase) * 1.35 + 0.45;
+          rb.ext = Math.max(0, Math.min(1, raw));
+          const slideOffset = (1 - rb.ext) * (rb.w + 1.4) * rb.dir;
+          rb.mesh.position.set(rb.x + slideOffset, rb.y, rb.z);
+          rb.mesh.visible = rb.ext > 0.04;
+
+          if (rb.ext > 0.35) {
+            const curCenterX = rb.x + slideOffset;
+            if (
+              Math.abs(state.ballPos.x - curCenterX) <= rb.w * 0.5 + 0.1 &&
+              Math.abs(state.ballPos.z - rb.z) <= rb.l * 0.5 + 0.1
+            ) {
+              const topY = rb.y + BALL_RADIUS;
+              if (state.ballPos.y <= topY + 0.12 && prevY - BALL_RADIUS >= rb.y - 0.4) {
+                state.ballPos.y = topY;
+                if (state.ballVel.y < 0) state.ballVel.y = 0;
+                landed = true;
               }
             }
           }
@@ -3937,6 +4570,118 @@
           }
         }
 
+        // 5f. Swinging Pendulums Collision
+        for (let i = 0; i < pendulums.length; i++) {
+          const p = pendulums[i];
+          const angle = Math.sin(state.simTime * p.speed + p.phase) * p.maxAngle;
+          p.pivot.rotation.z = angle;
+          const prevHX = p.headX;
+          p.headX = p.x + Math.sin(angle) * p.armLen;
+          p.headY = p.pivotY - Math.cos(angle) * p.armLen;
+          p.velX = (p.headX - prevHX) / dt;
+
+          const dx = state.ballPos.x - p.headX;
+          const dy = state.ballPos.y - p.headY;
+          const dz = state.ballPos.z - p.z;
+          const minD = BALL_RADIUS + p.headR;
+          const dSq = dx * dx + dy * dy + dz * dz;
+          if (dSq < minD * minD && dSq > 0.00001) {
+            const dist = Math.sqrt(dSq);
+            const nx = dx / dist, ny = dy / dist, nz = dz / dist;
+            const over = minD - dist;
+            state.ballPos.x += nx * over;
+            state.ballPos.y += ny * over;
+            state.ballPos.z += nz * over;
+            state.ballVel.x = nx * 8.5 + p.velX * 0.65;
+            state.ballVel.z = nz * 7.5;
+            state.ballVel.y = Math.max(state.ballVel.y, 2.2);
+            state.shakeTime = 0.2;
+            sfx.bump();
+            spawnParticles(state.ballPos, 0xff4757, 12, 8);
+          }
+        }
+
+        // 5g. Pinball Bumpers Collision
+        for (let i = 0; i < bumpers.length; i++) {
+          const bp = bumpers[i];
+          if (bp.cooldown > 0) bp.cooldown = Math.max(0, bp.cooldown - dt);
+          if (bp.hitAnim > 0) {
+            bp.hitAnim = Math.max(0, bp.hitAnim - dt * 5);
+            const sc = 1 + Math.sin(bp.hitAnim * Math.PI) * 0.28;
+            bp.mesh.scale.set(sc, 1, sc);
+            bp.mat.emissiveIntensity = 0.65 + bp.hitAnim * 1.5;
+          }
+          if (Math.abs(state.ballPos.y - (bp.y + 0.55)) < BALL_RADIUS + 0.65) {
+            const dx = state.ballPos.x - bp.x;
+            const dz = state.ballPos.z - bp.z;
+            const minD = BALL_RADIUS + bp.r;
+            const dSq = dx * dx + dz * dz;
+            if (dSq < minD * minD && dSq > 0.00001) {
+              const dist = Math.sqrt(dSq);
+              const nx = dx / dist, nz = dz / dist;
+              const over = minD - dist;
+              state.ballPos.x += nx * over;
+              state.ballPos.z += nz * over;
+              state.ballVel.x = nx * 10.5;
+              state.ballVel.z = nz * 10.5;
+              if (bp.cooldown <= 0) {
+                bp.cooldown = 0.22;
+                bp.hitAnim = 1.0;
+                state.shakeTime = 0.1;
+                state.score += 5;
+                state.levelScore += 5;
+                addWalletCoins(5);
+                sfx.bumper();
+                spawnParticles(new THREE.Vector3(bp.x, bp.y + 0.7, bp.z), 0xff2e93, 10, 7);
+                updateHUD(true);
+              }
+            }
+          }
+        }
+
+        // 5h. Flat Turbo Boost Strips
+        for (let i = 0; i < boostPads.length; i++) {
+          const bp = boostPads[i];
+          if (bp.cooldown > 0) bp.cooldown = Math.max(0, bp.cooldown - dt);
+          if (
+            bp.cooldown <= 0 &&
+            Math.abs(state.ballPos.x - bp.x) <= bp.w * 0.5 + 0.2 &&
+            Math.abs(state.ballPos.z - bp.z) <= bp.l * 0.5 + 0.2 &&
+            Math.abs((state.ballPos.y - BALL_RADIUS) - bp.y) < 0.55
+          ) {
+            state.ballVel.z = Math.min(state.ballVel.z, -(bp.speed || 20.5));
+            bp.cooldown = 0.45;
+            sfx.boost();
+            spawnParticles(state.ballPos, 0xffd32a, 10, 8);
+          }
+        }
+
+        // 5i. Portals (Blue Entry -> Orange Exit Warp)
+        for (let i = 0; i < portals.length; i++) {
+          const pt = portals[i];
+          pt.entry.torus.rotation.z += dt * 2.8;
+          pt.exit.torus.rotation.z -= dt * 2.8;
+          if (pt.cooldown > 0) {
+            pt.cooldown = Math.max(0, pt.cooldown - dt);
+            continue;
+          }
+          const dx = state.ballPos.x - pt.inX;
+          const dy = state.ballPos.y - (pt.inY + 1.1);
+          const dz = state.ballPos.z - pt.inZ;
+          if (dx * dx + dy * dy + dz * dz < 1.65 * 1.65) {
+            pt.cooldown = 1.2;
+            spawnParticles(state.ballPos, 0x00f5d4, 16, 8);
+            state.ballPos.set(pt.outX, pt.outY + BALL_RADIUS + 0.2, pt.outZ - 1.2);
+            state.ballVel.x = 0;
+            state.ballVel.y = Math.max(1.5, state.ballVel.y * 0.3);
+            state.ballVel.z = Math.min(state.ballVel.z, -(pt.exitSpeed || 12));
+            camera.position.set(state.ballPos.x, state.ballPos.y + 4.8, state.ballPos.z + 8.6);
+            sfx.portal();
+            spawnParticles(state.ballPos, 0xff9f43, 18, 9);
+            showToast('🌀 傳送門躍遷！');
+          }
+        }
+
         // 6. Knockable Props (Bowling Pins & Crates)
         for (let i = 0; i < dynamicProps.length; i++) {
           const p = dynamicProps[i];
@@ -4027,6 +4772,7 @@
             c.mesh.visible = false;
             state.score += 10;
             state.levelScore += 10;
+            addWalletCoins(10);
             sfx.coin();
             spawnParticles(c.mesh.position, 0xffd32a, 10, 6);
             updateHUD(true);
@@ -4219,6 +4965,84 @@
       // 9. PROGRESS STORAGE, UI & GAME FLOW MANAGEMENT
       // ============================================================
       const STORAGE_KEY = 'going_balls_3d_progress_v1';
+      const SHOP_KEY = 'going_balls_3d_shop_v1';
+      const skinTexCache = new Map();
+
+      function loadShop() {
+        try {
+          const raw = localStorage.getItem(SHOP_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              coins: Number(parsed.coins) || 0,
+              unlocked: Array.isArray(parsed.unlocked) ? parsed.unlocked : ['racer'],
+              equipped: parsed.equipped || 'racer'
+            };
+          }
+        } catch (_) {}
+        return { coins: 0, unlocked: ['racer'], equipped: 'racer' };
+      }
+      function saveShop(shop) {
+        try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); } catch (_) {}
+      }
+      function addWalletCoins(amount) {
+        const shop = loadShop();
+        shop.coins += amount;
+        saveShop(shop);
+      }
+      function applyBallSkin(skinId) {
+        const skin = BALL_SKINS.find((s) => s.id === skinId) || BALL_SKINS[0];
+        let tex = skinTexCache.get(skin.id);
+        if (!tex) {
+          tex = createBallSkinTexture(skin.id);
+          skinTexCache.set(skin.id, tex);
+          SHARED_TEX.add(tex);
+        }
+        ballMat.map = tex;
+        ballMat.metalness = skin.metalness;
+        ballMat.roughness = skin.roughness;
+        ballMat.emissive.setHex(skin.emissive);
+        ballMat.emissiveIntensity = skin.emissiveIntensity;
+        ballMat.needsUpdate = true;
+      }
+      function renderSkinShop() {
+        const shop = loadShop();
+        const walletEl = document.getElementById('wallet-coins');
+        if (walletEl) walletEl.textContent = `🪙 ${shop.coins}`;
+        const strip = document.getElementById('skin-strip');
+        if (!strip) return;
+        strip.innerHTML = '';
+        BALL_SKINS.forEach((skin) => {
+          const unlocked = shop.unlocked.includes(skin.id);
+          const equipped = shop.equipped === skin.id;
+          const btn = document.createElement('button');
+          btn.className = `skin-chip${equipped ? ' active' : ''}${unlocked ? '' : ' locked'}`;
+          btn.innerHTML = `<span class="skin-dot" style="background:${skin.swatch}"></span><span class="skin-info"><span>${skin.name}</span><span class="skin-cost">${equipped ? '使用中' : (unlocked ? '已擁有' : `🔒 ${skin.cost}`)}</span></span>`;
+          btn.addEventListener('click', () => {
+            sfx.unlock();
+            const cur = loadShop();
+            if (cur.unlocked.includes(skin.id)) {
+              cur.equipped = skin.id;
+              saveShop(cur);
+              applyBallSkin(skin.id);
+              renderSkinShop();
+              showToast(`已切換造型：${skin.name}`);
+            } else if (cur.coins >= skin.cost) {
+              cur.coins -= skin.cost;
+              cur.unlocked.push(skin.id);
+              cur.equipped = skin.id;
+              saveShop(cur);
+              applyBallSkin(skin.id);
+              renderSkinShop();
+              sfx.unlockSkin();
+              showToast(`🎉 解鎖並裝備：${skin.name}！`);
+            } else {
+              showToast(`金幣不足（還差 ${skin.cost - cur.coins} 🪙）`);
+            }
+          });
+          strip.appendChild(btn);
+        });
+      }
       function loadProgress() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -4441,6 +5265,7 @@
         speedBadge.style.display = 'none';
         state.mode = 'menu';
         bgm.setDuck(true);
+        renderSkinShop();
         modalStart.classList.remove('hidden');
       });
 
@@ -4469,6 +5294,7 @@
         speedBadge.style.display = 'none';
         state.mode = 'menu';
         bgm.setDuck(true);
+        renderSkinShop();
         modalStart.classList.remove('hidden');
       });
 
@@ -4492,6 +5318,7 @@
         speedBadge.style.display = 'none';
         state.mode = 'menu';
         bgm.setDuck(true);
+        renderSkinShop();
         modalStart.classList.remove('hidden');
       });
 
@@ -4590,6 +5417,9 @@
 
       window.onload = () => {
         renderLevelChipsMeta();
+        const initShop = loadShop();
+        applyBallSkin(initShop.equipped);
+        renderSkinShop();
         loadLevel(0, false);
         handleResize();
         lastTime = performance.now();
