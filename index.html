@@ -771,44 +771,320 @@
       const sfx = new SoundFX();
 
       // ============================================================
-      // 2. PROCEDURAL TEXTURES (Color + Bump + Environment)
+      // 1B. 128 BPM E-MINOR FUTURE HOUSE / FUTURE BOUNCE BGM ENGINE
+      //     (Trackmania PF / NCS-inspired procedural synth + beat clock)
+      // ============================================================
+      class FutureHouseBGM {
+        constructor(soundFx) {
+          this.sfx = soundFx;
+          this.bpm = 128;
+          this.stepSec = 60 / this.bpm / 4; // 16th note
+          this.playing = false;
+          this.step = 0;
+          this.nextNoteTime = 0;
+          this.timerId = null;
+          this.masterGain = null;
+          this.noiseBuf = null;
+          this.energy = 0.6; // 0..1 modulated by ball speed
+          this.lastBeatAudioTime = 0;
+        }
+        initBus() {
+          const ctx = this.sfx.ctx;
+          if (!ctx || this.masterGain) return;
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.setValueAtTime(-14, ctx.currentTime);
+          comp.knee.setValueAtTime(18, ctx.currentTime);
+          comp.ratio.setValueAtTime(6, ctx.currentTime);
+          comp.attack.setValueAtTime(0.005, ctx.currentTime);
+          comp.release.setValueAtTime(0.14, ctx.currentTime);
+
+          this.masterGain = ctx.createGain();
+          this.masterGain.gain.setValueAtTime(this.sfx.muted ? 0 : 0.34, ctx.currentTime);
+          this.masterGain.connect(comp);
+          comp.connect(ctx.destination);
+
+          // Pre-generate crisp white noise buffer for claps & hi-hats
+          const len = Math.floor(ctx.sampleRate * 0.5);
+          this.noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const data = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        start() {
+          this.sfx.unlock();
+          if (!this.sfx.ctx) return;
+          this.initBus();
+          if (this.playing) {
+            this.setVolume(this.sfx.muted ? 0 : 0.34);
+            return;
+          }
+          this.playing = true;
+          this.step = 0;
+          this.nextNoteTime = this.sfx.ctx.currentTime + 0.05;
+          this.lastBeatAudioTime = this.nextNoteTime;
+          this.setVolume(this.sfx.muted ? 0 : 0.34);
+          this.timerId = setInterval(() => this.scheduler(), 32);
+        }
+        setDuck(ducked) {
+          if (!this.masterGain || !this.sfx.ctx) return;
+          const target = this.sfx.muted ? 0 : (ducked ? 0.12 : 0.34);
+          this.masterGain.gain.setTargetAtTime(target, this.sfx.ctx.currentTime, 0.08);
+        }
+        setVolume(val) {
+          if (!this.masterGain || !this.sfx.ctx) return;
+          this.masterGain.gain.setTargetAtTime(val, this.sfx.ctx.currentTime, 0.05);
+        }
+        syncMute() {
+          if (!this.masterGain || !this.sfx.ctx) return;
+          this.setVolume(this.sfx.muted ? 0 : (state.mode === 'playing' ? 0.34 : 0.12));
+        }
+        setEnergy(speedNorm) {
+          this.energy = 0.45 + Math.max(0, Math.min(1, speedNorm)) * 0.55;
+        }
+        getBeatPulse() {
+          if (!this.playing || !this.sfx.ctx) {
+            // Subtle idle pulse on menu so neon gates still breathe
+            const beatDur = 60 / this.bpm;
+            const phase = (performance.now() * 0.001) % beatDur;
+            return Math.exp(-phase * 6.5);
+          }
+          const dt = Math.max(0, this.sfx.ctx.currentTime - this.lastBeatAudioTime);
+          return Math.exp(-dt * 7.5);
+        }
+        scheduler() {
+          if (!this.playing || !this.sfx.ctx) return;
+          const now = this.sfx.ctx.currentTime;
+          while (this.nextNoteTime < now + 0.12) {
+            this.scheduleStep(this.step, this.nextNoteTime);
+            this.nextNoteTime += this.stepSec;
+            this.step = (this.step + 1) % 64;
+          }
+        }
+        scheduleStep(step, t) {
+          const bar = Math.floor(step / 16);
+          const s = step % 16;
+
+          // 1. Four-on-the-floor Punchy Kick
+          if (s % 4 === 0) {
+            this.lastBeatAudioTime = t;
+            this.playKick(t);
+          }
+          // 2. Crisp EDM Clap on beats 2 & 4
+          if (s === 4 || s === 12) {
+            this.playClap(t);
+          }
+          // 3. Off-beat Hi-Hat + 16th groove shimmer
+          if (s % 4 === 2) {
+            this.playHat(t, 0.075, 0.11);
+          } else if (s % 2 === 1) {
+            this.playHat(t, 0.028, 0.045);
+          }
+
+          // 4. Future Bounce Syncopated Pluck Bass (Em -> C -> G -> D/B)
+          const bassRoots = [82.41, 65.41, 98.00, 73.42]; // E2, C2, G2, D2
+          const bouncePattern = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0];
+          if (bouncePattern[s]) {
+            let root = bassRoots[bar];
+            if (bar === 3 && s >= 12) root = 61.74; // B1 turnaround
+            const octBoost = (s === 6 || s === 14) ? 2 : 1;
+            this.playBounceBass(t, root * octBoost, s === 6 || s === 14 ? 0.13 : 0.18);
+          }
+
+          // 5. Bright Future House Lead Hook (E minor: E4=329.6, G4=392, A4=440, B4=493.9, D5=587.3, E5=659.3, F#5=740, G5=784)
+          const melody = [
+            // Bar 0 (Em)
+            659.25, 0, 0, 587.33, 0, 0, 493.88, 0, 659.25, 0, 783.99, 0, 739.99, 0, 659.25, 0,
+            // Bar 1 (C)
+            523.25, 0, 0, 493.88, 0, 0, 392.00, 0, 523.25, 0, 659.25, 0, 587.33, 0, 493.88, 0,
+            // Bar 2 (G)
+            587.33, 0, 0, 659.25, 0, 0, 783.99, 0, 739.99, 0, 659.25, 0, 587.33, 0, 493.88, 0,
+            // Bar 3 (D -> B7)
+            587.33, 0, 587.33, 0, 659.25, 0, 739.99, 0, 493.88, 0, 587.33, 0, 659.25, 0, 739.99, 0
+          ];
+          const note = melody[step];
+          if (note > 0) {
+            this.playLeadPluck(t, note, 0.2);
+          }
+        }
+        playKick(t) {
+          const ctx = this.sfx.ctx;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(148, t);
+          osc.frequency.exponentialRampToValueAtTime(42, t + 0.085);
+          g.gain.setValueAtTime(0.75, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(g);
+          g.connect(this.masterGain);
+          osc.start(t);
+          osc.stop(t + 0.23);
+        }
+        playClap(t) {
+          const ctx = this.sfx.ctx;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(1450, t);
+          bp.Q.setValueAtTime(1.4, t);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.32, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          src.connect(bp);
+          bp.connect(g);
+          g.connect(this.masterGain);
+          src.start(t);
+          src.stop(t + 0.15);
+        }
+        playHat(t, dur, vol) {
+          const ctx = this.sfx.ctx;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(7500, t);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          src.connect(hp);
+          hp.connect(g);
+          g.connect(this.masterGain);
+          src.start(t);
+          src.stop(t + dur + 0.01);
+        }
+        playBounceBass(t, freq, dur) {
+          const ctx = this.sfx.ctx;
+          const osc = ctx.createOscillator();
+          const sub = ctx.createOscillator();
+          const lp = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, t);
+          sub.type = 'triangle';
+          sub.frequency.setValueAtTime(freq, t);
+
+          lp.type = 'lowpass';
+          lp.Q.setValueAtTime(3.2, t);
+          const peakCut = 750 + this.energy * 950;
+          lp.frequency.setValueAtTime(peakCut, t);
+          lp.frequency.exponentialRampToValueAtTime(140, t + dur);
+
+          g.gain.setValueAtTime(0.38, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+          osc.connect(lp);
+          sub.connect(lp);
+          lp.connect(g);
+          g.connect(this.masterGain);
+          osc.start(t);
+          sub.start(t);
+          osc.stop(t + dur + 0.01);
+          sub.stop(t + dur + 0.01);
+        }
+        playLeadPluck(t, freq, dur) {
+          const ctx = this.sfx.ctx;
+          const o1 = ctx.createOscillator();
+          const o2 = ctx.createOscillator();
+          const lp = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+
+          o1.type = 'sawtooth';
+          o2.type = 'triangle';
+          o1.frequency.setValueAtTime(freq * 1.003, t);
+          o2.frequency.setValueAtTime(freq * 0.997, t);
+
+          lp.type = 'lowpass';
+          lp.Q.setValueAtTime(1.8, t);
+          const cut = 1400 + this.energy * 2600;
+          lp.frequency.setValueAtTime(cut, t);
+          lp.frequency.exponentialRampToValueAtTime(420, t + dur);
+
+          g.gain.setValueAtTime(0.16, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+          o1.connect(lp);
+          o2.connect(lp);
+          lp.connect(g);
+          g.connect(this.masterGain);
+          o1.start(t);
+          o2.start(t);
+          o1.stop(t + dur + 0.01);
+          o2.stop(t + dur + 0.01);
+        }
+      }
+
+      const bgm = new FutureHouseBGM(sfx);
+
+      // ============================================================
+      // 2. PROCEDURAL TEXTURES (Trackmania Stadium Asphalt + Neon + Bump)
       // ============================================================
       function createWoodTexture(baseHex, stripeHex, accentHex) {
         const c = document.createElement('canvas');
         c.width = 256;
         c.height = 256;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = baseHex;
+
+        // Trackmania sleek carbon-asphalt road base tinted subtly by level palette
+        ctx.fillStyle = '#1b2029';
         ctx.fillRect(0, 0, 256, 256);
 
-        // Plank variation & subtle depth shading
-        for (let i = 0; i < 8; i++) {
-          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
-          ctx.fillRect(i * 32, 0, 32, 256);
-        }
-        // Plank grooves
-        ctx.fillStyle = stripeHex;
-        for (let x = 0; x < 256; x += 32) {
-          ctx.fillRect(x, 0, 3, 256);
-        }
-        // Cross seams & subtle speed chevrons in center lane
-        ctx.fillStyle = 'rgba(255,255,255,0.11)';
+        // Subtle racing lane sheen & carbon micro-grid
+        const roadGrad = ctx.createLinearGradient(0, 0, 256, 0);
+        roadGrad.addColorStop(0, 'rgba(0,0,0,0.28)');
+        roadGrad.addColorStop(0.5, 'rgba(255,255,255,0.06)');
+        roadGrad.addColorStop(1, 'rgba(0,0,0,0.28)');
+        ctx.fillStyle = roadGrad;
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Clean technical tile seams (Trackmania Stadium concrete/asphalt blocks)
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
         for (let y = 0; y < 256; y += 64) {
-          ctx.fillRect(0, y, 256, 3);
+          ctx.fillRect(20, y, 216, 2);
         }
-        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-        ctx.lineWidth = 6;
-        for (let y = 48; y <= 256; y += 128) {
+        ctx.fillStyle = 'rgba(0,0,0,0.26)';
+        for (let x = 32; x < 224; x += 32) {
+          ctx.fillRect(x, 0, 2, 256);
+        }
+
+        // Level-colored racing lane accents + glowing center chevrons
+        ctx.fillStyle = baseHex;
+        ctx.globalAlpha = 0.22;
+        ctx.fillRect(24, 0, 12, 256);
+        ctx.fillRect(220, 0, 12, 256);
+        ctx.globalAlpha = 1.0;
+
+        // Crisp center dashed racing line
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(126, 12, 4, 42);
+        ctx.fillRect(126, 140, 4, 42);
+
+        // Forward Trackmania directional chevrons
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.globalAlpha = 0.72;
+        for (let y = 62; y <= 256; y += 128) {
           ctx.beginPath();
-          ctx.moveTo(92, y + 18);
+          ctx.moveTo(96, y + 20);
           ctx.lineTo(128, y - 12);
-          ctx.lineTo(164, y + 18);
+          ctx.lineTo(160, y + 20);
           ctx.stroke();
         }
-        // Edge trim
-        ctx.fillStyle = accentHex;
-        ctx.fillRect(0, 0, 14, 256);
-        ctx.fillRect(242, 0, 14, 256);
+        ctx.globalAlpha = 1.0;
+
+        // Iconic Trackmania alternating racing curbs (kerbs) along both edges
+        const kerbH = 32;
+        for (let y = 0; y < 256; y += kerbH) {
+          ctx.fillStyle = ((y / kerbH) % 2 === 0) ? baseHex : '#f5f6fa';
+          ctx.fillRect(0, y, 18, kerbH);
+          ctx.fillRect(238, y, 18, kerbH);
+        }
+        // Thin dark separator between kerb and asphalt
+        ctx.fillStyle = '#0d1117';
+        ctx.fillRect(18, 0, 3, 256);
+        ctx.fillRect(235, 0, 3, 256);
 
         const tex = new THREE.CanvasTexture(c);
         tex.encoding = THREE.sRGBEncoding;
@@ -822,19 +1098,19 @@
         c.width = 256;
         c.height = 256;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#c8c8c8';
+        ctx.fillStyle = '#909090';
         ctx.fillRect(0, 0, 256, 256);
-        ctx.fillStyle = '#383838';
-        for (let x = 0; x < 256; x += 32) {
-          ctx.fillRect(x, 0, 4, 256);
-        }
-        ctx.fillStyle = '#555555';
+        // Subtle asphalt block joints
+        ctx.fillStyle = '#484848';
         for (let y = 0; y < 256; y += 64) {
-          ctx.fillRect(0, y, 256, 4);
+          ctx.fillRect(20, y, 216, 3);
         }
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, 14, 256);
-        ctx.fillRect(242, 0, 14, 256);
+        // Raised alternating curb ribs
+        for (let y = 0; y < 256; y += 16) {
+          ctx.fillStyle = ((y / 16) % 2 === 0) ? '#ffffff' : '#b8b8b8';
+          ctx.fillRect(0, y, 18, 16);
+          ctx.fillRect(238, y, 18, 16);
+        }
 
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = THREE.RepeatWrapping;
@@ -871,23 +1147,31 @@
         c.width = 256;
         c.height = 256;
         const ctx = c.getContext('2d');
-        const grad = ctx.createLinearGradient(0, 256, 0, 0);
-        grad.addColorStop(0, '#ff6b35');
-        grad.addColorStop(1, '#ffd32a');
-        ctx.fillStyle = grad;
+        // Trackmania Turbo Boost Pad: dark carbon base + blazing glowing neon red/amber chevrons
+        ctx.fillStyle = '#1a1218';
         ctx.fillRect(0, 0, 256, 256);
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-        ctx.lineWidth = 18;
+        const glowGrad = ctx.createLinearGradient(0, 256, 0, 0);
+        glowGrad.addColorStop(0, '#ff2e63');
+        glowGrad.addColorStop(0.5, '#ff6b35');
+        glowGrad.addColorStop(1, '#ffd32a');
+
+        ctx.strokeStyle = glowGrad;
+        ctx.lineWidth = 22;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        for (let y = 60; y <= 220; y += 80) {
+        for (let y = 52; y <= 252; y += 64) {
           ctx.beginPath();
-          ctx.moveTo(56, y);
-          ctx.lineTo(128, y - 44);
-          ctx.lineTo(200, y);
+          ctx.moveTo(42, y);
+          ctx.lineTo(128, y - 42);
+          ctx.lineTo(214, y);
           ctx.stroke();
         }
+        // Bright neon side rails on turbo pad
+        ctx.fillStyle = '#ffd32a';
+        ctx.fillRect(0, 0, 12, 256);
+        ctx.fillRect(244, 0, 12, 256);
+
         const tex = new THREE.CanvasTexture(c);
         tex.encoding = THREE.sRGBEncoding;
         tex.wrapS = THREE.RepeatWrapping;
@@ -1865,6 +2149,9 @@
       let dynamicProps = [];
       let coins = [];
       let checkpoints = [];
+      let beatNeonMats = [];
+      let beatGateGroups = [];
+      let scrollingRampTexs = [];
       let finishZ = -150;
       let startZ = 0;
 
@@ -1905,6 +2192,9 @@
         dynamicProps = [];
         coins = [];
         checkpoints = [];
+        beatNeonMats = [];
+        beatGateGroups = [];
+        scrollingRampTexs = [];
         // Hide any active trail nodes
         for (let i = 0; i < TRAIL_POOL_SIZE; i++) {
           trailPool[i].active = false;
@@ -2283,6 +2573,16 @@
         });
         const railMat = new THREE.MeshStandardMaterial({ color: 0xf5f6fa, roughness: 0.25, metalness: 0.55 });
         const railPostMat = new THREE.MeshStandardMaterial({ color: 0x2f3542, roughness: 0.4, metalness: 0.6 });
+        const beatNeonColor = new THREE.Color(lv.trackColors[2]);
+        const beatNeonMat = new THREE.MeshStandardMaterial({
+          color: beatNeonColor,
+          emissive: beatNeonColor,
+          emissiveIntensity: 0.75,
+          roughness: 0.2,
+          metalness: 0.3
+        });
+        beatNeonMats.push(beatNeonMat);
+        beatNeonMats.push(pierAccentMat);
 
         // Shared pillar geometry for under-track support piers
         const pierGeo = new THREE.CylinderGeometry(0.42, 0.68, 36, 8);
@@ -2303,12 +2603,16 @@
             const rTex = rampTex.clone();
             rTex.needsUpdate = true;
             rTex.repeat.set(1, Math.max(1, Math.round(seg.l / 5)));
+            scrollingRampTexs.push(rTex);
             const mat = new THREE.MeshStandardMaterial({
               map: rTex,
+              emissive: new THREE.Color(0xff6b35),
+              emissiveMap: rTex,
+              emissiveIntensity: 0.65,
               bumpMap: woodBumpTex,
               bumpScale: 0.03,
-              roughness: 0.35,
-              metalness: 0.2
+              roughness: 0.28,
+              metalness: 0.25
             });
 
             const rampGroup = new THREE.Group();
@@ -2369,9 +2673,9 @@
               mat = new THREE.MeshStandardMaterial({
                 map: t,
                 bumpMap: b,
-                bumpScale: 0.045,
-                roughness: 0.46,
-                metalness: 0.14
+                bumpScale: 0.035,
+                roughness: 0.34,
+                metalness: 0.26
               });
             }
 
@@ -2400,6 +2704,51 @@
             rightTrim.position.set(seg.w * 0.5 + trimW * 0.42, -thickness * 0.5 - zFightOffset + 0.02, 0);
             rightTrim.receiveShadow = true;
             group.add(rightTrim);
+
+            // Beat-synced Neon LED Edge Strips (Trackmania Stadium signature glow)
+            const ledGeo = new THREE.BoxGeometry(0.09, 0.09, seg.l);
+            const leftLed = new THREE.Mesh(ledGeo, beatNeonMat);
+            leftLed.position.set(-seg.w * 0.5 - trimW * 0.42, 0.09 - zFightOffset, 0);
+            group.add(leftLed);
+            const rightLed = new THREE.Mesh(ledGeo, beatNeonMat);
+            rightLed.position.set(seg.w * 0.5 + trimW * 0.42, 0.09 - zFightOffset, 0);
+            group.add(rightLed);
+
+            // Trackmania Stadium Neon Gantry Arches along wide segments
+            if (seg.type === 'wide' && seg.l >= 22) {
+              const gateCount = Math.max(1, Math.floor(seg.l / 26));
+              const gateW = seg.w + 0.5;
+              const gateH = 3.9;
+              const legGeo = new THREE.BoxGeometry(0.24, gateH, 0.36);
+              const barGeo = new THREE.BoxGeometry(gateW + 0.24, 0.28, 0.42);
+              const barLedGeo = new THREE.BoxGeometry(gateW - 0.2, 0.12, 0.18);
+              for (let gi = 0; gi < gateCount; gi++) {
+                const gz = gateCount === 1 ? 0 : (-seg.l * 0.3 + (gi / (gateCount - 1)) * seg.l * 0.6);
+                const gate = new THREE.Group();
+                gate.position.set(0, 0, gz);
+
+                const lLeg = new THREE.Mesh(legGeo, trimMat);
+                lLeg.position.set(-gateW * 0.5, gateH * 0.5, 0);
+                lLeg.castShadow = true;
+                gate.add(lLeg);
+
+                const rLeg = new THREE.Mesh(legGeo, trimMat);
+                rLeg.position.set(gateW * 0.5, gateH * 0.5, 0);
+                rLeg.castShadow = true;
+                gate.add(rLeg);
+
+                const topCross = new THREE.Mesh(barGeo, trimMat);
+                topCross.position.set(0, gateH + 0.08, 0);
+                gate.add(topCross);
+
+                const ledBar = new THREE.Mesh(barLedGeo, beatNeonMat);
+                ledBar.position.set(0, gateH - 0.1, 0);
+                gate.add(ledBar);
+
+                group.add(gate);
+                beatGateGroups.push(gate);
+              }
+            }
 
             // Underside structural chassis
             const chassis = new THREE.Mesh(
@@ -3588,6 +3937,8 @@
 
       function startGame(levelIdx) {
         sfx.unlock();
+        bgm.start();
+        bgm.setDuck(false);
         hideAllModals();
         hudEl.classList.remove('hidden');
         speedBadge.style.display = 'block';
@@ -3598,6 +3949,7 @@
 
       function openPause() {
         state.mode = 'paused';
+        bgm.setDuck(true);
         touchInput.active = false;
         touchRing.style.display = 'none';
         document.getElementById('pause-subtitle').textContent = `目前位於第 ${state.levelIdx + 1} 關：${LEVELS[state.levelIdx].name}`;
@@ -3607,6 +3959,7 @@
       function closePause() {
         modalPause.classList.add('hidden');
         state.mode = 'playing';
+        bgm.setDuck(false);
       }
 
       function triggerFall() {
@@ -3697,6 +4050,7 @@
         hudEl.classList.add('hidden');
         speedBadge.style.display = 'none';
         state.mode = 'menu';
+        bgm.setDuck(true);
         modalStart.classList.remove('hidden');
       });
 
@@ -3704,23 +4058,27 @@
         hideAllModals();
         respawnBall();
         state.mode = 'playing';
+        bgm.setDuck(false);
       });
       document.getElementById('btn-fall-restart').addEventListener('click', () => {
         hideAllModals();
         loadLevel(state.levelIdx, false);
         state.mode = 'playing';
+        bgm.setDuck(false);
       });
 
       document.getElementById('btn-retry').addEventListener('click', () => {
         hideAllModals();
         loadLevel(state.levelIdx, false);
         state.mode = 'playing';
+        bgm.setDuck(false);
       });
       document.getElementById('btn-go-menu').addEventListener('click', () => {
         hideAllModals();
         hudEl.classList.add('hidden');
         speedBadge.style.display = 'none';
         state.mode = 'menu';
+        bgm.setDuck(true);
         modalStart.classList.remove('hidden');
       });
 
@@ -3730,17 +4088,20 @@
         if (nextIdx === 0) state.score = 0;
         loadLevel(nextIdx, false);
         state.mode = 'playing';
+        bgm.setDuck(false);
       });
       document.getElementById('btn-clear-replay').addEventListener('click', () => {
         hideAllModals();
         loadLevel(state.levelIdx, false);
         state.mode = 'playing';
+        bgm.setDuck(false);
       });
       document.getElementById('btn-clear-menu').addEventListener('click', () => {
         hideAllModals();
         hudEl.classList.add('hidden');
         speedBadge.style.display = 'none';
         state.mode = 'menu';
+        bgm.setDuck(true);
         modalStart.classList.remove('hidden');
       });
 
@@ -3748,6 +4109,7 @@
       muteBtn.addEventListener('click', () => {
         sfx.unlock();
         const muted = sfx.toggleMute();
+        bgm.syncMute();
         muteBtn.textContent = muted ? '🔇' : '🔊';
       });
 
@@ -3812,6 +4174,23 @@
           camera.position.set(Math.sin(t) * 5.2, 5.2, 8.5 + Math.cos(t) * 1.4);
           camera.lookAt(0, 0.8, -14);
           ballMesh.rotation.x -= dt * 0.9;
+        }
+
+        // 128 BPM Beat-Synced Neon Visuals & Scrolling Turbo Boost Pads
+        const beatPulse = bgm.getBeatPulse();
+        for (let i = 0; i < beatNeonMats.length; i++) {
+          beatNeonMats[i].emissiveIntensity = 0.45 + beatPulse * 1.15;
+        }
+        const gateScaleX = 1 + beatPulse * 0.02;
+        const gateScaleY = 1 + beatPulse * 0.025;
+        for (let i = 0; i < beatGateGroups.length; i++) {
+          beatGateGroups[i].scale.set(gateScaleX, gateScaleY, 1);
+        }
+        for (let i = 0; i < scrollingRampTexs.length; i++) {
+          scrollingRampTexs[i].offset.y -= dt * 2.2;
+        }
+        if (state.mode === 'playing') {
+          bgm.setEnergy(Math.min(1, Math.hypot(state.ballVel.x, state.ballVel.z) / MAX_FORWARD_SPEED));
         }
 
         updateParticles(dt);
