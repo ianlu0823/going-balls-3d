@@ -696,7 +696,7 @@
       const sfx = new SoundFX();
 
       // ============================================================
-      // 2. PROCEDURAL TEXTURES
+      // 2. PROCEDURAL TEXTURES (Color + Bump + Environment)
       // ============================================================
       function createWoodTexture(baseHex, stripeHex, accentHex) {
         const c = document.createElement('canvas');
@@ -706,15 +706,29 @@
         ctx.fillStyle = baseHex;
         ctx.fillRect(0, 0, 256, 256);
 
-        // Subtle plank lines
+        // Plank variation & subtle depth shading
+        for (let i = 0; i < 8; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
+          ctx.fillRect(i * 32, 0, 32, 256);
+        }
+        // Plank grooves
         ctx.fillStyle = stripeHex;
         for (let x = 0; x < 256; x += 32) {
           ctx.fillRect(x, 0, 3, 256);
         }
-        // Subtle grain & geometric chevrons
-        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        // Cross seams & subtle speed chevrons in center lane
+        ctx.fillStyle = 'rgba(255,255,255,0.11)';
         for (let y = 0; y < 256; y += 64) {
-          ctx.fillRect(0, y, 256, 4);
+          ctx.fillRect(0, y, 256, 3);
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 6;
+        for (let y = 48; y <= 256; y += 128) {
+          ctx.beginPath();
+          ctx.moveTo(92, y + 18);
+          ctx.lineTo(128, y - 12);
+          ctx.lineTo(164, y + 18);
+          ctx.stroke();
         }
         // Edge trim
         ctx.fillStyle = accentHex;
@@ -722,6 +736,56 @@
         ctx.fillRect(242, 0, 14, 256);
 
         const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createWoodBumpTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#c8c8c8';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = '#383838';
+        for (let x = 0; x < 256; x += 32) {
+          ctx.fillRect(x, 0, 4, 256);
+        }
+        ctx.fillStyle = '#555555';
+        for (let y = 0; y < 256; y += 64) {
+          ctx.fillRect(0, y, 256, 4);
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 14, 256);
+        ctx.fillRect(242, 0, 14, 256);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createHazardTexture(colorA, colorB) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = colorA;
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = colorB;
+        ctx.beginPath();
+        for (let i = -128; i < 256; i += 32) {
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i + 16, 0);
+          ctx.lineTo(i - 112, 128);
+          ctx.lineTo(i - 128, 128);
+          ctx.closePath();
+        }
+        ctx.fill();
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
         return tex;
@@ -738,7 +802,7 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 256, 256);
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
         ctx.lineWidth = 18;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -750,6 +814,7 @@
           ctx.stroke();
         }
         const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
         return tex;
@@ -768,6 +833,7 @@
           }
         }
         const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
         return tex;
@@ -808,6 +874,35 @@
         }
 
         const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        return tex;
+      }
+
+      function createBallBumpTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#b0b0b0';
+        ctx.fillRect(0, 0, 512, 256);
+        ctx.fillStyle = '#404040';
+        ctx.fillRect(0, 94, 512, 4);
+        ctx.fillRect(0, 158, 512, 4);
+        for (let x = 0; x < 512; x += 128) {
+          ctx.fillRect(x, 0, 10, 256);
+        }
+        ctx.fillStyle = '#e8e8e8';
+        for (let x = 0; x < 512; x += 64) {
+          ctx.beginPath();
+          ctx.arc(x + 32, 48, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(x + 32, 208, 16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.ClampToEdgeWrapping;
         return tex;
@@ -830,6 +925,42 @@
         ctx.moveTo(116, 12);
         ctx.lineTo(12, 116);
         ctx.stroke();
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createCrateBumpTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#707070';
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 14;
+        ctx.strokeRect(6, 6, 116, 116);
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(12, 12);
+        ctx.lineTo(116, 116);
+        ctx.moveTo(116, 12);
+        ctx.lineTo(12, 116);
+        ctx.stroke();
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createContactShadowTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+        g.addColorStop(0, 'rgba(6, 12, 24, 0.78)');
+        g.addColorStop(0.55, 'rgba(6, 12, 24, 0.36)');
+        g.addColorStop(1, 'rgba(6, 12, 24, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
         return new THREE.CanvasTexture(c);
       }
 
@@ -840,11 +971,47 @@
         const ctx = c.getContext('2d');
         const g = ctx.createLinearGradient(0, 0, 0, 512);
         g.addColorStop(0, topColor);
-        g.addColorStop(0.52, midColor);
+        g.addColorStop(0.5, midColor);
         g.addColorStop(1, botColor);
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, 32, 512);
-        return new THREE.CanvasTexture(c);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createEnvTexture(topColor, midColor, botColor) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 128);
+        g.addColorStop(0, topColor);
+        g.addColorStop(0.48, midColor);
+        g.addColorStop(0.62, botColor);
+        g.addColorStop(1, '#1a2234');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 128);
+
+        // Bright sun highlight for crisp specular reflections on metal ball & coins
+        const sunGrad = ctx.createRadialGradient(185, 34, 2, 185, 34, 34);
+        sunGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        sunGrad.addColorStop(0.35, 'rgba(255, 245, 215, 0.85)');
+        sunGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = sunGrad;
+        ctx.fillRect(140, 0, 90, 75);
+
+        // Soft rim light band opposite sun
+        const rimGrad = ctx.createRadialGradient(55, 48, 4, 55, 48, 42);
+        rimGrad.addColorStop(0, 'rgba(180, 225, 255, 0.55)');
+        rimGrad.addColorStop(1, 'rgba(180, 225, 255, 0)');
+        ctx.fillStyle = rimGrad;
+        ctx.fillRect(10, 6, 90, 84);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
       }
 
       // ============================================================
@@ -1238,64 +1405,145 @@
       ];
 
       // ============================================================
-      // 4. THREE.JS SCENE SETUP
+      // 4. THREE.JS SCENE SETUP (PBR, Tone Mapping, 3-Point Lighting)
       // ============================================================
       const container = document.getElementById('game-container');
       const scene = new THREE.Scene();
 
-      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.45, 340);
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.4, 380);
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       container.appendChild(renderer.domElement);
 
-      // Lights
-      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b4d71, 0.85);
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      pmremGenerator.compileEquirectangularShader();
+      let currentEnvRT = null;
+
+      // 3-Point Lighting: Hemisphere + Warm Key Sun + Cool/Themed Rim Light
+      const hemiLight = new THREE.HemisphereLight(0xdff2ff, 0x26324d, 0.48);
       scene.add(hemiLight);
 
-      const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
-      dirLight.position.set(18, 34, 18);
+      const dirLight = new THREE.DirectionalLight(0xfff4e0, 1.25);
+      dirLight.position.set(22, 32, 16);
       dirLight.castShadow = true;
-      dirLight.shadow.mapSize.width = 512;
-      dirLight.shadow.mapSize.height = 512;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
       dirLight.shadow.camera.near = 5;
-      dirLight.shadow.camera.far = 110;
-      const d = 28;
+      dirLight.shadow.camera.far = 95;
+      const d = 20;
       dirLight.shadow.camera.left = -d;
       dirLight.shadow.camera.right = d;
       dirLight.shadow.camera.top = d;
       dirLight.shadow.camera.bottom = -d;
-      dirLight.shadow.bias = -0.0012;
-      dirLight.shadow.normalBias = 0.035;
+      dirLight.shadow.bias = -0.0007;
+      dirLight.shadow.normalBias = 0.03;
       scene.add(dirLight);
       scene.add(dirLight.target);
 
-      // Sky dome
-      const skyGeo = new THREE.SphereGeometry(260, 24, 16);
+      const rimLight = new THREE.DirectionalLight(0x70a1ff, 0.58);
+      rimLight.position.set(-18, 12, -24);
+      scene.add(rimLight);
+      scene.add(rimLight.target);
+
+      // Sky dome + distant horizon celestial landmark
+      const skyGeo = new THREE.SphereGeometry(280, 24, 16);
       const skyMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false });
       const skyDome = new THREE.Mesh(skyGeo, skyMat);
       scene.add(skyDome);
 
+      const skyLandmarkGroup = new THREE.Group();
+      scene.add(skyLandmarkGroup);
+
       // Reusable Textures
       const ballTex = createBallTexture();
+      const ballBumpTex = createBallBumpTexture();
+      const woodBumpTex = createWoodBumpTexture();
       const rampTex = createRampTexture();
       const checkerTex = createCheckerTexture();
       const crateTex = createCrateTexture();
+      const crateBumpTex = createCrateBumpTexture();
+      const moverHazardTex = createHazardTexture('#ff4757', '#2f3542');
+      const sweeperHazardTex = createHazardTexture('#ffa502', '#2f3542');
+      const contactShadowTex = createContactShadowTexture();
 
-      // Ball Mesh
+      // Ball Mesh (metallic PBR with bump + environment reflection)
       const BALL_RADIUS = 0.55;
-      const ballGeo = new THREE.SphereGeometry(BALL_RADIUS, 32, 24);
+      const ballGeo = new THREE.SphereGeometry(BALL_RADIUS, 36, 28);
       const ballMat = new THREE.MeshStandardMaterial({
         map: ballTex,
-        metalness: 0.55,
-        roughness: 0.22
+        bumpMap: ballBumpTex,
+        bumpScale: 0.025,
+        metalness: 0.65,
+        roughness: 0.18,
+        envMapIntensity: 1.35
       });
       const ballMesh = new THREE.Mesh(ballGeo, ballMat);
       ballMesh.castShadow = true;
       ballMesh.receiveShadow = true;
       scene.add(ballMesh);
+
+      // Contact Shadow directly beneath ball (scales & fades with height above track)
+      const contactShadowMat = new THREE.MeshBasicMaterial({
+        map: contactShadowTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.6
+      });
+      const contactShadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 1.85), contactShadowMat);
+      contactShadowMesh.rotation.x = -Math.PI / 2;
+      contactShadowMesh.renderOrder = 2;
+      scene.add(contactShadowMesh);
+
+      // 3D Ball Speed Trail Pool
+      const TRAIL_POOL_SIZE = 22;
+      const trailGeo = new THREE.SphereGeometry(BALL_RADIUS * 0.58, 10, 8);
+      const trailPool = [];
+      let trailCursor = 0;
+      let trailAccum = 0;
+      for (let i = 0; i < TRAIL_POOL_SIZE; i++) {
+        const tm = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({
+          color: 0x70a1ff,
+          transparent: true,
+          opacity: 0.35,
+          depthWrite: false
+        }));
+        tm.visible = false;
+        scene.add(tm);
+        trailPool.push({ mesh: tm, life: 0, maxLife: 0.28, active: false });
+      }
+      function spawnTrailNode(pos, colorHex) {
+        const n = trailPool[trailCursor];
+        trailCursor = (trailCursor + 1) % TRAIL_POOL_SIZE;
+        n.mesh.material.color.setHex(colorHex);
+        n.mesh.position.copy(pos);
+        n.mesh.scale.setScalar(0.9);
+        n.mesh.material.opacity = 0.36;
+        n.mesh.visible = true;
+        n.life = 0.26;
+        n.maxLife = 0.26;
+        n.active = true;
+      }
+      function updateTrail(dt) {
+        for (let i = 0; i < TRAIL_POOL_SIZE; i++) {
+          const n = trailPool[i];
+          if (!n.active) continue;
+          n.life -= dt;
+          if (n.life <= 0) {
+            n.active = false;
+            n.mesh.visible = false;
+            continue;
+          }
+          const t = n.life / n.maxLife;
+          n.mesh.scale.setScalar(Math.max(0.05, t * 0.85));
+          n.mesh.material.opacity = t * 0.34;
+        }
+      }
 
       // Groups for dynamic level objects & particles
       let levelGroup = new THREE.Group();
@@ -1368,45 +1616,59 @@
       let finishZ = -150;
       let startZ = 0;
 
-      const SHARED_TEX = new Set([ballTex, rampTex, checkerTex, crateTex]);
+      const SHARED_TEX = new Set([
+        ballTex, ballBumpTex, woodBumpTex, rampTex, checkerTex,
+        crateTex, crateBumpTex, moverHazardTex, sweeperHazardTex, contactShadowTex
+      ]);
       function clearLevelGroup() {
         const disposedGeo = new Set();
         const disposedMat = new Set();
-        levelGroup.traverse((obj) => {
-          if (obj.geometry && !disposedGeo.has(obj.geometry)) {
-            disposedGeo.add(obj.geometry);
-            obj.geometry.dispose();
+        const disposeTree = (root) => {
+          root.traverse((obj) => {
+            if (obj.geometry && !disposedGeo.has(obj.geometry)) {
+              disposedGeo.add(obj.geometry);
+              obj.geometry.dispose();
+            }
+            if (obj.material) {
+              const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+              mats.forEach((m) => {
+                if (m && !disposedMat.has(m)) {
+                  disposedMat.add(m);
+                  if (m.map && !SHARED_TEX.has(m.map)) m.map.dispose();
+                  if (m.bumpMap && !SHARED_TEX.has(m.bumpMap)) m.bumpMap.dispose();
+                  m.dispose();
+                }
+              });
+            }
+          });
+          while (root.children.length > 0) {
+            root.remove(root.children[0]);
           }
-          if (obj.material) {
-            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-            mats.forEach((m) => {
-              if (m && !disposedMat.has(m)) {
-                disposedMat.add(m);
-                if (m.map && !SHARED_TEX.has(m.map)) m.map.dispose();
-                m.dispose();
-              }
-            });
-          }
-        });
-        while (levelGroup.children.length > 0) {
-          levelGroup.remove(levelGroup.children[0]);
-        }
+        };
+        disposeTree(levelGroup);
+        disposeTree(skyLandmarkGroup);
         trackColliders = [];
         movers = [];
         sweepers = [];
         dynamicProps = [];
         coins = [];
         checkpoints = [];
+        // Hide any active trail nodes
+        for (let i = 0; i < TRAIL_POOL_SIZE; i++) {
+          trailPool[i].active = false;
+          trailPool[i].mesh.visible = false;
+        }
       }
 
       function buildPinMesh() {
         const g = new THREE.Group();
-        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.1 });
-        const stripeMat = new THREE.MeshStandardMaterial({ color: 0xff4757, roughness: 0.3 });
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0.15 });
+        const stripeMat = new THREE.MeshStandardMaterial({ color: 0xff4757, roughness: 0.28, metalness: 0.1 });
 
         const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.72, 12), bodyMat);
         lower.position.y = 0.36;
         lower.castShadow = true;
+        lower.receiveShadow = true;
         g.add(lower);
 
         const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.22, 12), stripeMat);
@@ -1422,50 +1684,128 @@
         return g;
       }
 
-      function buildDecorClouds(levelDef) {
+      function buildDecorClouds(levelDef, levelIdx) {
+        // 1. InstancedMesh Clouds (side clouds + dramatic lower cloud sea for vertical depth)
+        const puffGeo = new THREE.IcosahedronGeometry(1, 1);
         const cloudMat = new THREE.MeshStandardMaterial({
           color: 0xffffff,
-          roughness: 0.9,
-          metalness: 0,
+          roughness: 0.92,
+          metalness: 0.0,
           transparent: true,
-          opacity: 0.86
-        });
-        const pillarMat = new THREE.MeshStandardMaterial({
-          color: levelDef.fogColor,
-          roughness: 0.6,
-          metalness: 0.15,
-          transparent: true,
-          opacity: 0.45
+          opacity: 0.84
         });
 
-        for (let i = 0; i < 26; i++) {
-          const cloud = new THREE.Group();
+        const cloudTransforms = [];
+        const dummy = new THREE.Object3D();
+
+        // Flanking sky clouds
+        for (let i = 0; i < 30; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          const cx = side * (19 + Math.random() * 44);
+          const cy = -8 + Math.random() * 28;
+          const cz = -i * 11 + 14;
           const puffs = 3 + (i % 3);
           for (let p = 0; p < puffs; p++) {
-            const s = new THREE.Mesh(new THREE.SphereGeometry(2.2 + Math.random() * 2.2, 10, 8), cloudMat);
-            s.position.set((p - 1) * 2.6, Math.random() * 1.1, (Math.random() - 0.5) * 2);
-            cloud.add(s);
+            const s = 2.0 + Math.random() * 2.4;
+            dummy.position.set(cx + (p - 1) * 2.7, cy + Math.random() * 1.1, cz + (Math.random() - 0.5) * 2.4);
+            dummy.scale.set(s * 1.25, s * 0.72, s);
+            dummy.rotation.set(0, Math.random() * Math.PI, 0);
+            dummy.updateMatrix();
+            cloudTransforms.push(dummy.matrix.clone());
           }
-          const side = i % 2 === 0 ? -1 : 1;
-          cloud.position.set(
-            side * (20 + Math.random() * 38),
-            -6 + Math.random() * 26,
-            -i * 12 + 10
-          );
-          levelGroup.add(cloud);
+        }
+        // Lower cloud sea beneath the track (gives strong vertigo & height parallax)
+        for (let i = 0; i < 42; i++) {
+          const sx = (Math.random() - 0.5) * 110;
+          const sy = -22 - Math.random() * 10;
+          const sz = -i * 8.5 + 15;
+          const s = 4.5 + Math.random() * 5.0;
+          dummy.position.set(sx, sy, sz);
+          dummy.scale.set(s * 1.5, s * 0.42, s * 1.3);
+          dummy.rotation.set(0, Math.random() * Math.PI, 0);
+          dummy.updateMatrix();
+          cloudTransforms.push(dummy.matrix.clone());
         }
 
-        // Distant floating geometric monoliths for speed perception
-        for (let i = 0; i < 16; i++) {
-          const h = 14 + Math.random() * 26;
-          const box = new THREE.Mesh(new THREE.BoxGeometry(3.5, h, 3.5), pillarMat);
+        const cloudInst = new THREE.InstancedMesh(puffGeo, cloudMat, cloudTransforms.length);
+        cloudTransforms.forEach((m, idx) => cloudInst.setMatrixAt(idx, m));
+        cloudInst.instanceMatrix.needsUpdate = true;
+        levelGroup.add(cloudInst);
+
+        // 2. InstancedMesh Floating Sky Monoliths + Glowing Accent Bands (strong parallax & scale)
+        const pillarGeo = new THREE.BoxGeometry(1, 1, 1);
+        const pillarMat = new THREE.MeshStandardMaterial({
+          color: levelDef.fogColor,
+          roughness: 0.55,
+          metalness: 0.25,
+          transparent: true,
+          opacity: 0.62
+        });
+        const bandMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(levelDef.trackColors[2]),
+          transparent: true,
+          opacity: 0.72
+        });
+
+        const pillarCount = 24;
+        const pillarInst = new THREE.InstancedMesh(pillarGeo, pillarMat, pillarCount);
+        const bandInst = new THREE.InstancedMesh(pillarGeo, bandMat, pillarCount);
+        for (let i = 0; i < pillarCount; i++) {
+          const w = 2.8 + Math.random() * 3.2;
+          const h = 18 + Math.random() * 36;
           const side = i % 2 === 0 ? -1 : 1;
-          box.position.set(
-            side * (16 + Math.random() * 24),
-            -18 + Math.random() * 14,
-            -i * 18
+          const px = side * (16 + Math.random() * 32);
+          const py = -24 + Math.random() * 16;
+          const pz = -i * 14 + 6;
+          const ry = (Math.random() - 0.5) * 0.45;
+
+          dummy.position.set(px, py, pz);
+          dummy.scale.set(w, h, w);
+          dummy.rotation.set(0, ry, 0);
+          dummy.updateMatrix();
+          pillarInst.setMatrixAt(i, dummy.matrix);
+
+          dummy.position.set(px, py + h * 0.34, pz);
+          dummy.scale.set(w * 1.06, 0.55, w * 1.06);
+          dummy.updateMatrix();
+          bandInst.setMatrixAt(i, dummy.matrix);
+        }
+        pillarInst.instanceMatrix.needsUpdate = true;
+        bandInst.instanceMatrix.needsUpdate = true;
+        levelGroup.add(pillarInst);
+        levelGroup.add(bandInst);
+
+        // 3. Distant Horizon Celestial Landmark (anchors 3D horizon composition)
+        const sunColor = new THREE.Color(levelDef.sky[2]).lerp(new THREE.Color(0xffffff), 0.35);
+        const orbMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(22, 24, 18),
+          new THREE.MeshBasicMaterial({ color: sunColor, fog: false })
+        );
+        orbMesh.position.set(levelIdx % 2 === 0 ? 48 : -48, 38, -210);
+        skyLandmarkGroup.add(orbMesh);
+
+        const haloRing = new THREE.Mesh(
+          new THREE.TorusGeometry(32, 0.9, 10, 48),
+          new THREE.MeshBasicMaterial({ color: sunColor, transparent: true, opacity: 0.45, fog: false })
+        );
+        haloRing.position.copy(orbMesh.position);
+        haloRing.rotation.set(0.35, 0.2, 0.25);
+        skyLandmarkGroup.add(haloRing);
+
+        // Second giant distant orbital arch for futuristic depth on levels 3-6
+        if (levelIdx >= 2) {
+          const archRing = new THREE.Mesh(
+            new THREE.TorusGeometry(95, 1.4, 8, 64, Math.PI),
+            new THREE.MeshBasicMaterial({
+              color: new THREE.Color(levelDef.sky[1]).lerp(new THREE.Color(0xffffff), 0.3),
+              transparent: true,
+              opacity: 0.28,
+              fog: false
+            })
           );
-          levelGroup.add(box);
+          archRing.position.set(0, -10, -225);
+          archRing.rotation.z = levelIdx % 2 === 0 ? 0.14 : -0.14;
+          skyLandmarkGroup.add(archRing);
         }
       }
 
@@ -1481,19 +1821,54 @@
         finishZ = lv.finishZ;
         startZ = 0;
 
-        // Sky & Fog
+        // Sky, PMREM Environment Reflection & Aerial Perspective Fog
+        if (skyMat.map) skyMat.map.dispose();
         skyMat.map = createSkyTexture(lv.sky[0], lv.sky[1], lv.sky[2]);
         skyMat.needsUpdate = true;
-        scene.fog = new THREE.Fog(lv.fogColor, 65, 220);
+
+        const envTex = createEnvTexture(lv.sky[0], lv.sky[1], lv.sky[2]);
+        const nextEnvRT = pmremGenerator.fromEquirectangular(envTex);
+        envTex.dispose();
+        if (currentEnvRT) currentEnvRT.dispose();
+        currentEnvRT = nextEnvRT;
+        scene.environment = currentEnvRT.texture;
+
+        // Tune rim light & hemisphere light tint to level atmosphere
+        rimLight.color.set(lv.sky[1]).lerp(new THREE.Color(0xffffff), 0.3);
+        hemiLight.groundColor.set(lv.fogColor).multiplyScalar(0.38);
+        scene.fog = new THREE.FogExp2(lv.fogColor, 0.0056);
 
         const wideTex = createWoodTexture(lv.trackColors[0], lv.trackColors[1], lv.trackColors[2]);
         const beamTex = createWoodTexture(lv.beamColors[0], lv.beamColors[1], lv.beamColors[2]);
 
-        const railMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.25 });
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: 0x1e272e,
+          roughness: 0.35,
+          metalness: 0.65
+        });
+        const chassisMat = new THREE.MeshStandardMaterial({
+          color: 0x2f3640,
+          roughness: 0.55,
+          metalness: 0.45
+        });
+        const pierAccentMat = new THREE.MeshStandardMaterial({
+          color: lv.trackColors[2],
+          emissive: new THREE.Color(lv.sky[1]),
+          emissiveIntensity: 0.4,
+          roughness: 0.3,
+          metalness: 0.4
+        });
+        const railMat = new THREE.MeshStandardMaterial({ color: 0xf5f6fa, roughness: 0.25, metalness: 0.55 });
+        const railPostMat = new THREE.MeshStandardMaterial({ color: 0x2f3542, roughness: 0.4, metalness: 0.6 });
 
-        // Build Track Segments (micro vertical stagger + polygonOffset prevents coplanar z-fighting)
+        // Shared pillar geometry for under-track support piers
+        const pierGeo = new THREE.CylinderGeometry(0.42, 0.68, 36, 8);
+        const pierCapGeo = new THREE.BoxGeometry(1.5, 0.45, 1.5);
+        const pierRingGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.35, 8);
+
+        // Build Track Segments (3D framed slabs, under-chassis, side trims & sky piers)
         lv.segments.forEach((seg, segIdx) => {
-          const thickness = 0.8;
+          const thickness = seg.type === 'beam' ? 0.92 : 1.12;
           const rotY = seg.rotY || 0;
           const zFightOffset = (segIdx % 5) * 0.005;
           let mesh;
@@ -1505,12 +1880,41 @@
             const rTex = rampTex.clone();
             rTex.needsUpdate = true;
             rTex.repeat.set(1, Math.max(1, Math.round(seg.l / 5)));
-            const mat = new THREE.MeshStandardMaterial({ map: rTex, roughness: 0.4, metalness: 0.15 });
+            const mat = new THREE.MeshStandardMaterial({
+              map: rTex,
+              bumpMap: woodBumpTex,
+              bumpScale: 0.03,
+              roughness: 0.35,
+              metalness: 0.2
+            });
+
+            const rampGroup = new THREE.Group();
+            rampGroup.position.set(seg.x, seg.y + rise * 0.5, seg.z);
+            rampGroup.rotation.x = pitch; // +X rotation tilts -Z end UP!
+
             mesh = new THREE.Mesh(new THREE.BoxGeometry(seg.w, thickness, slopeLen), mat);
-            mesh.position.set(seg.x, seg.y + rise * 0.5 - thickness * 0.5, seg.z);
-            mesh.rotation.x = pitch; // +X rotation tilts -Z end UP!
+            mesh.position.y = -thickness * 0.5;
             mesh.receiveShadow = true;
-            levelGroup.add(mesh);
+            mesh.castShadow = true;
+            rampGroup.add(mesh);
+
+            // Side 3D metallic trims on ramp
+            const rTrimGeo = new THREE.BoxGeometry(0.22, thickness + 0.14, slopeLen);
+            const lt = new THREE.Mesh(rTrimGeo, trimMat);
+            lt.position.set(-seg.w * 0.5 - 0.08, -thickness * 0.5 + 0.02, 0);
+            lt.castShadow = true;
+            rampGroup.add(lt);
+            const rt = new THREE.Mesh(rTrimGeo, trimMat);
+            rt.position.set(seg.w * 0.5 + 0.08, -thickness * 0.5 + 0.02, 0);
+            rt.castShadow = true;
+            rampGroup.add(rt);
+
+            levelGroup.add(rampGroup);
+
+            // Support pier at the launch lip of the ramp
+            const lipPier = new THREE.Mesh(pierGeo, chassisMat);
+            lipPier.position.set(seg.x, seg.slopeEndY - thickness - 18, seg.z - seg.l * 0.42);
+            levelGroup.add(lipPier);
 
             trackColliders.push({
               type: 'ramp',
@@ -1529,13 +1933,23 @@
               const fTex = checkerTex.clone();
               fTex.needsUpdate = true;
               fTex.repeat.set(2, 2);
-              mat = new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.35, metalness: 0.15 });
+              mat = new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.3, metalness: 0.2 });
             } else {
               const srcTex = seg.type === 'beam' ? beamTex : wideTex;
               const t = srcTex.clone();
               t.needsUpdate = true;
-              t.repeat.set(1, Math.max(1, Math.round(seg.l / 6)));
-              mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, metalness: 0.1 });
+              const repY = Math.max(1, Math.round(seg.l / 6));
+              t.repeat.set(1, repY);
+              const b = woodBumpTex.clone();
+              b.needsUpdate = true;
+              b.repeat.set(1, repY);
+              mat = new THREE.MeshStandardMaterial({
+                map: t,
+                bumpMap: b,
+                bumpScale: 0.045,
+                roughness: 0.46,
+                metalness: 0.14
+              });
             }
 
             const group = new THREE.Group();
@@ -1548,36 +1962,96 @@
             mesh = new THREE.Mesh(new THREE.BoxGeometry(seg.w, thickness, seg.l), mat);
             mesh.position.y = -thickness * 0.5 - zFightOffset;
             mesh.receiveShadow = true;
+            mesh.castShadow = true;
             group.add(mesh);
 
-            if (seg.rails) {
-              const railGeo = new THREE.BoxGeometry(0.28, 0.45, seg.l);
-              const leftRail = new THREE.Mesh(railGeo, railMat);
-              leftRail.position.set(-seg.w * 0.5 + 0.14, 0.22, 0);
-              leftRail.castShadow = true;
-              group.add(leftRail);
+            // 3D Side Edge Trims (gives crisp framed silhouette)
+            const trimW = seg.type === 'beam' ? 0.14 : 0.22;
+            const trimGeo = new THREE.BoxGeometry(trimW, thickness + 0.12, seg.l);
+            const leftTrim = new THREE.Mesh(trimGeo, trimMat);
+            leftTrim.position.set(-seg.w * 0.5 - trimW * 0.42, -thickness * 0.5 - zFightOffset + 0.02, 0);
+            leftTrim.receiveShadow = true;
+            group.add(leftTrim);
 
-              const rightRail = new THREE.Mesh(railGeo, railMat);
-              rightRail.position.set(seg.w * 0.5 - 0.14, 0.22, 0);
-              rightRail.castShadow = true;
-              group.add(rightRail);
+            const rightTrim = new THREE.Mesh(trimGeo, trimMat);
+            rightTrim.position.set(seg.w * 0.5 + trimW * 0.42, -thickness * 0.5 - zFightOffset + 0.02, 0);
+            rightTrim.receiveShadow = true;
+            group.add(rightTrim);
+
+            // Underside structural chassis
+            const chassis = new THREE.Mesh(
+              new THREE.BoxGeometry(seg.w * 0.72, 0.42, seg.l * 0.94),
+              chassisMat
+            );
+            chassis.position.y = -thickness - 0.2 - zFightOffset;
+            group.add(chassis);
+
+            // Vertical Sky Piers beneath wide/finish segments for strong 3D altitude cue
+            if (seg.type !== 'beam') {
+              const pierSpacing = 18;
+              const numPiers = Math.max(1, Math.floor(seg.l / pierSpacing));
+              for (let pi = 0; pi < numPiers; pi++) {
+                const pz = numPiers === 1 ? 0 : (-seg.l * 0.34 + (pi / (numPiers - 1)) * seg.l * 0.68);
+                const pier = new THREE.Mesh(pierGeo, chassisMat);
+                pier.position.set(0, -thickness - 18.2, pz);
+                group.add(pier);
+
+                const cap = new THREE.Mesh(pierCapGeo, trimMat);
+                cap.position.set(0, -thickness - 0.45, pz);
+                group.add(cap);
+
+                const ring = new THREE.Mesh(pierRingGeo, pierAccentMat);
+                ring.position.set(0, -thickness - 2.4, pz);
+                group.add(ring);
+              }
+            }
+
+            // Segmented 3D Rails (top bar + bottom curb + spaced posts for strong perspective rhythm)
+            if (seg.rails) {
+              const topRailGeo = new THREE.BoxGeometry(0.18, 0.14, seg.l);
+              const curbGeo = new THREE.BoxGeometry(0.26, 0.16, seg.l);
+              const postGeo = new THREE.BoxGeometry(0.16, 0.55, 0.16);
+              const postStep = 4.0;
+              const postCount = Math.max(2, Math.floor(seg.l / postStep));
+
+              [-1, 1].forEach((side) => {
+                const rx = side * (seg.w * 0.5 - 0.14);
+                const topBar = new THREE.Mesh(topRailGeo, railMat);
+                topBar.position.set(rx, 0.52, 0);
+                topBar.castShadow = true;
+                group.add(topBar);
+
+                const curb = new THREE.Mesh(curbGeo, trimMat);
+                curb.position.set(rx, 0.08, 0);
+                curb.castShadow = true;
+                curb.receiveShadow = true;
+                group.add(curb);
+
+                for (let k = 0; k <= postCount; k++) {
+                  const pz = -seg.l * 0.48 + (k / postCount) * seg.l * 0.96;
+                  const post = new THREE.Mesh(postGeo, railPostMat);
+                  post.position.set(rx, 0.28, pz);
+                  post.castShadow = true;
+                  group.add(post);
+                }
+              });
             }
 
             if (seg.type === 'finish') {
               // Finish Archway
-              const postMat = new THREE.MeshStandardMaterial({ color: 0xff4757, roughness: 0.3, metalness: 0.4 });
-              const bannerMat = new THREE.MeshStandardMaterial({ map: checkerTex, roughness: 0.3 });
-              const postGeo = new THREE.CylinderGeometry(0.22, 0.22, 4.6, 12);
+              const postMat = new THREE.MeshStandardMaterial({ color: 0xff4757, roughness: 0.25, metalness: 0.45 });
+              const bannerMat = new THREE.MeshStandardMaterial({ map: checkerTex, roughness: 0.28 });
+              const postGeo = new THREE.CylinderGeometry(0.24, 0.3, 4.8, 12);
               const lp = new THREE.Mesh(postGeo, postMat);
-              lp.position.set(-seg.w * 0.44, 2.3, 2);
+              lp.position.set(-seg.w * 0.44, 2.4, 2);
               lp.castShadow = true;
               group.add(lp);
               const rp = new THREE.Mesh(postGeo, postMat);
-              rp.position.set(seg.w * 0.44, 2.3, 2);
+              rp.position.set(seg.w * 0.44, 2.4, 2);
               rp.castShadow = true;
               group.add(rp);
-              const topBar = new THREE.Mesh(new THREE.BoxGeometry(seg.w * 0.94, 0.85, 0.4), bannerMat);
-              topBar.position.set(0, 4.3, 2);
+              const topBar = new THREE.Mesh(new THREE.BoxGeometry(seg.w * 0.96, 0.95, 0.48), bannerMat);
+              topBar.position.set(0, 4.45, 2);
               topBar.castShadow = true;
               group.add(topBar);
             }
@@ -1597,29 +2071,35 @@
           }
         });
 
-        // Build Checkpoints
+        // Build Checkpoints (with glowing overhead archway & beacon)
         lv.checkpoints.forEach((cp) => {
           const padMat = new THREE.MeshStandardMaterial({
             color: 0x70a1ff,
             emissive: 0x1e90ff,
-            emissiveIntensity: 0.35,
-            roughness: 0.3
+            emissiveIntensity: 0.45,
+            roughness: 0.25,
+            metalness: 0.3
           });
-          const pad = new THREE.Mesh(new THREE.BoxGeometry(cp.w * 0.9, 0.12, 1.8), padMat);
-          pad.position.set(cp.x, cp.y + 0.06, cp.z);
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(cp.w * 0.9, 0.14, 1.9), padMat);
+          pad.position.set(cp.x, cp.y + 0.07, cp.z);
           pad.receiveShadow = true;
           levelGroup.add(pad);
 
-          const postGeo = new THREE.CylinderGeometry(0.16, 0.2, 3.2, 10);
+          const postGeo = new THREE.CylinderGeometry(0.16, 0.22, 3.6, 10);
           const lp = new THREE.Mesh(postGeo, padMat);
-          lp.position.set(cp.x - cp.w * 0.46, cp.y + 1.6, cp.z);
+          lp.position.set(cp.x - cp.w * 0.46, cp.y + 1.8, cp.z);
           lp.castShadow = true;
           levelGroup.add(lp);
 
           const rp = new THREE.Mesh(postGeo, padMat);
-          rp.position.set(cp.x + cp.w * 0.46, cp.y + 1.6, cp.z);
+          rp.position.set(cp.x + cp.w * 0.46, cp.y + 1.8, cp.z);
           rp.castShadow = true;
           levelGroup.add(rp);
+
+          const archBar = new THREE.Mesh(new THREE.BoxGeometry(cp.w * 0.96, 0.24, 0.34), padMat);
+          archBar.position.set(cp.x, cp.y + 3.6, cp.z);
+          archBar.castShadow = true;
+          levelGroup.add(archBar);
 
           checkpoints.push({
             x: cp.x,
@@ -1631,40 +2111,71 @@
           });
         });
 
-        // Build Moving Blocks
+        // Build Moving Blocks (hazard striped + glowing top trim)
         const moverMat = new THREE.MeshStandardMaterial({
-          color: 0xff4757,
+          map: moverHazardTex,
+          roughness: 0.28,
+          metalness: 0.4
+        });
+        const moverCapMat = new THREE.MeshStandardMaterial({
+          color: 0xff6b81,
+          emissive: 0xff4757,
+          emissiveIntensity: 0.35,
           roughness: 0.25,
-          metalness: 0.35
+          metalness: 0.5
         });
         lv.movers.forEach((m) => {
-          const mesh = new THREE.Mesh(new THREE.BoxGeometry(m.w, m.h, m.d), moverMat);
-          mesh.position.set(m.x, m.y, m.z);
-          mesh.castShadow = true;
-          mesh.receiveShadow = true;
-          levelGroup.add(mesh);
+          const mg = new THREE.Group();
+          mg.position.set(m.x, m.y, m.z);
+
+          const body = new THREE.Mesh(new THREE.BoxGeometry(m.w, m.h, m.d), moverMat);
+          body.castShadow = true;
+          body.receiveShadow = true;
+          mg.add(body);
+
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(m.w * 0.92, 0.14, m.d * 0.92), moverCapMat);
+          cap.position.y = m.h * 0.5 + 0.06;
+          mg.add(cap);
+
+          levelGroup.add(mg);
           movers.push({
             ...m,
             baseX: m.x,
             curX: m.x,
             velX: 0,
-            mesh
+            mesh: mg
           });
         });
 
-        // Build Rotating Sweepers
-        const hubMat = new THREE.MeshStandardMaterial({ color: 0x2f3542, metalness: 0.6, roughness: 0.3 });
-        const barMat = new THREE.MeshStandardMaterial({ color: 0xffa502, metalness: 0.35, roughness: 0.25 });
+        // Build Rotating Sweepers (metallic turbine hub + hazard striped bar)
+        const hubMat = new THREE.MeshStandardMaterial({ color: 0x2f3542, metalness: 0.72, roughness: 0.25 });
+        const hubGlowMat = new THREE.MeshStandardMaterial({
+          color: 0xffd32a,
+          emissive: 0xffa502,
+          emissiveIntensity: 0.55,
+          roughness: 0.2
+        });
+        const barMat = new THREE.MeshStandardMaterial({
+          map: sweeperHazardTex,
+          metalness: 0.35,
+          roughness: 0.28
+        });
         lv.sweepers.forEach((s) => {
           const group = new THREE.Group();
           group.position.set(s.x, s.y, s.z);
 
-          const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 1.3, 14), hubMat);
+          const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.56, 1.35, 16), hubMat);
           hub.castShadow = true;
+          hub.receiveShadow = true;
           group.add(hub);
 
-          const bar = new THREE.Mesh(new THREE.BoxGeometry(s.length, 0.45, 0.45), barMat);
+          const hubCap = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.16, 16), hubGlowMat);
+          hubCap.position.y = 0.72;
+          group.add(hubCap);
+
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(s.length, 0.46, 0.46), barMat);
           bar.castShadow = true;
+          bar.receiveShadow = true;
           group.add(bar);
 
           levelGroup.add(group);
@@ -1675,8 +2186,14 @@
           });
         });
 
-        // Build Knockable Wooden Crates
-        const crateMat = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.65 });
+        // Build Knockable Wooden Crates (with bump map)
+        const crateMat = new THREE.MeshStandardMaterial({
+          map: crateTex,
+          bumpMap: crateBumpTex,
+          bumpScale: 0.06,
+          roughness: 0.58,
+          metalness: 0.08
+        });
         const crateGeo = new THREE.BoxGeometry(0.95, 0.95, 0.95);
         lv.crates.forEach((c) => {
           const mesh = new THREE.Mesh(crateGeo, crateMat);
@@ -1711,19 +2228,21 @@
           });
         });
 
-        // Build Coins
-        const coinGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.12, 18);
+        // Build Coins (bright reflective gold with castShadow)
+        const coinGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.12, 20);
         coinGeo.rotateZ(Math.PI / 2);
         const coinMat = new THREE.MeshStandardMaterial({
           color: 0xffd32a,
           emissive: 0xff9f1a,
-          emissiveIntensity: 0.25,
-          metalness: 0.75,
-          roughness: 0.2
+          emissiveIntensity: 0.22,
+          metalness: 0.85,
+          roughness: 0.16,
+          envMapIntensity: 1.5
         });
         lv.coins.forEach((c) => {
           const mesh = new THREE.Mesh(coinGeo, coinMat);
           mesh.position.set(c.x, c.y, c.z);
+          mesh.castShadow = true;
           levelGroup.add(mesh);
           coins.push({
             mesh,
@@ -1734,7 +2253,7 @@
         });
 
         // Decor
-        buildDecorClouds(lv);
+        buildDecorClouds(lv, idx);
 
         // Reset spawn & checkpoint
         state.checkpoint.set(0, BALL_RADIUS + 0.15, 0);
@@ -1749,10 +2268,15 @@
         ballMesh.quaternion.identity();
         state.grounded = true;
         state.onRampLastFrame = false;
+        camRoll = 0;
 
         // Snap camera behind ball
+        camera.up.set(0, 1, 0);
         camera.position.set(state.ballPos.x, state.ballPos.y + 4.8, state.ballPos.z + 8.6);
         camera.lookAt(state.ballPos.x, state.ballPos.y + 0.6, state.ballPos.z - 4);
+        skyDome.position.copy(state.ballPos);
+        skyLandmarkGroup.position.set(state.ballPos.x * 0.25, 0, state.ballPos.z);
+        updateContactShadow();
       }
 
       // ============================================================
@@ -2264,6 +2788,38 @@
             p.mesh.rotation.x += p.angVel.x * dt;
             p.mesh.rotation.y += p.angVel.y * dt;
             p.mesh.rotation.z += p.angVel.z * dt;
+
+            // Chain-reaction collision: flying pins/crates knock over unhit neighbors!
+            if (p.pos.y > -4) {
+              for (let j = 0; j < dynamicProps.length; j++) {
+                if (j === i) continue;
+                const q = dynamicProps[j];
+                if (q.hit) continue;
+                const cdx = q.pos.x - p.pos.x;
+                const cdy = q.pos.y - p.pos.y;
+                const cdz = q.pos.z - p.pos.z;
+                const cMin = p.radius + q.radius + 0.12;
+                if (cdx * cdx + cdy * cdy + cdz * cdz < cMin * cMin) {
+                  q.hit = true;
+                  const clen = Math.hypot(cdx, cdz) || 1;
+                  q.vel.set(
+                    (cdx / clen) * 6.5 + p.vel.x * 0.45,
+                    3.2 + Math.random() * 3.0,
+                    (cdz / clen) * 6.5 + p.vel.z * 0.45
+                  );
+                  q.angVel.set(
+                    (Math.random() - 0.5) * 14,
+                    (Math.random() - 0.5) * 10,
+                    (Math.random() - 0.5) * 14
+                  );
+                  state.score += 5;
+                  state.levelScore += 5;
+                  sfx.propHit();
+                  spawnParticles(q.pos, q.kind === 'pin' ? 0xffffff : 0xe19b50, 5, 5);
+                  updateHUD(true);
+                }
+              }
+            }
           }
         }
 
@@ -2334,10 +2890,46 @@
       }
 
       // ============================================================
-      // 8. CAMERA, PARTICLES & RENDERING LOOP
+      // 8. CAMERA, CONTACT SHADOW, PARTICLES & RENDERING LOOP
       // ============================================================
       const camTargetPos = new THREE.Vector3();
       const camLookAt = new THREE.Vector3();
+      let camRoll = 0;
+
+      function updateContactShadow() {
+        let bestY = -Infinity;
+        for (let i = 0; i < trackColliders.length; i++) {
+          const seg = trackColliders[i];
+          const dx = state.ballPos.x - seg.x;
+          const dz = state.ballPos.z - seg.z;
+          const cos = Math.cos(seg.rotY);
+          const sin = Math.sin(seg.rotY);
+          const lx = dx * cos - dz * sin;
+          const lz = dx * sin + dz * cos;
+          if (Math.abs(lx) <= seg.w * 0.5 + 0.15 && Math.abs(lz) <= seg.l * 0.5 + 0.15) {
+            let sy = seg.y;
+            if (seg.type === 'ramp') {
+              const t = Math.max(0, Math.min(1, (seg.l * 0.5 - lz) / seg.l));
+              sy = seg.yStart + (seg.yEnd - seg.yStart) * t;
+            }
+            if (sy <= state.ballPos.y + 0.15 && sy > bestY) {
+              bestY = sy;
+            }
+          }
+        }
+        if (bestY > -Infinity) {
+          const h = Math.max(0, state.ballPos.y - BALL_RADIUS - bestY);
+          if (h < 7.5) {
+            contactShadowMesh.visible = true;
+            contactShadowMesh.position.set(state.ballPos.x, bestY + 0.025, state.ballPos.z);
+            const scale = 1.0 + h * 0.14;
+            contactShadowMesh.scale.setScalar(scale);
+            contactShadowMat.opacity = Math.max(0.06, 0.62 * (1 - h / 7.5));
+            return;
+          }
+        }
+        contactShadowMesh.visible = false;
+      }
 
       function getBaseFOV() {
         const aspect = window.innerWidth / window.innerHeight;
@@ -2348,23 +2940,24 @@
       function updateCamera(dt) {
         const speed = Math.hypot(state.ballVel.x, state.ballVel.z);
         const speedNorm = Math.min(1, speed / MAX_FORWARD_SPEED);
+        const airborneLift = state.grounded ? 0 : Math.min(1.8, Math.max(0, state.ballVel.y * 0.16));
 
         // Dynamic FOV based on speed (avoid redundant matrix rebuilds)
-        const targetFOV = getBaseFOV() + speedNorm * 12;
+        const targetFOV = getBaseFOV() + speedNorm * 13;
         if (Math.abs(targetFOV - camera.fov) > 0.05) {
           camera.fov += (targetFOV - camera.fov) * Math.min(1, dt * 6);
           camera.updateProjectionMatrix();
         }
 
-        // Smooth 3rd-person follow
+        // Smooth 3rd-person follow with airborne pull-back & look-ahead
         const aspect = window.innerWidth / window.innerHeight;
-        const distBack = aspect < 0.85 ? 9.8 : 8.2;
-        const heightUp = aspect < 0.85 ? 5.6 : 4.6;
+        const distBack = (aspect < 0.85 ? 9.8 : 8.2) + speedNorm * 1.2 + airborneLift * 0.6;
+        const heightUp = (aspect < 0.85 ? 5.6 : 4.6) + airborneLift * 0.45;
 
         camTargetPos.set(
-          state.ballPos.x * 0.92 + state.ballVel.x * 0.08,
+          state.ballPos.x * 0.90 + state.ballVel.x * 0.12,
           Math.max(state.ballPos.y + heightUp, -2),
-          state.ballPos.z + distBack + speedNorm * 1.1
+          state.ballPos.z + distBack
         );
 
         camera.position.lerp(camTargetPos, Math.min(1, dt * 7.5));
@@ -2375,17 +2968,36 @@
           camera.position.y += (Math.random() - 0.5) * 0.28;
         }
 
+        // Dynamic Camera Banking (subtle roll on lateral steering for 3D immersion)
+        const targetRoll = -Math.max(-0.075, Math.min(0.075, state.ballVel.x * 0.0068));
+        camRoll += (targetRoll - camRoll) * Math.min(1, dt * 7);
+        camera.up.set(Math.sin(camRoll), Math.cos(camRoll), 0);
+
         camLookAt.set(
-          state.ballPos.x,
+          state.ballPos.x + state.ballVel.x * 0.08,
           state.ballPos.y + 0.55,
-          state.ballPos.z - 4.5
+          state.ballPos.z - 5.2
         );
         camera.lookAt(camLookAt);
 
-        // Move sky dome & directional shadow frustum with ball
+        // Move sky dome, horizon landmark & 3-point lights with ball
         skyDome.position.copy(state.ballPos);
-        dirLight.position.set(state.ballPos.x + 18, state.ballPos.y + 34, state.ballPos.z + 18);
+        skyLandmarkGroup.position.set(state.ballPos.x * 0.25, 0, state.ballPos.z);
+        dirLight.position.set(state.ballPos.x + 22, state.ballPos.y + 32, state.ballPos.z + 16);
         dirLight.target.position.copy(state.ballPos);
+        rimLight.position.set(state.ballPos.x - 18, state.ballPos.y + 12, state.ballPos.z - 24);
+        rimLight.target.position.copy(state.ballPos);
+
+        // Update contact shadow & speed trail
+        updateContactShadow();
+        if (speed > 7.5) {
+          trailAccum += dt;
+          if (trailAccum >= 0.022) {
+            trailAccum = 0;
+            const lv = LEVELS[state.levelIdx];
+            spawnTrailNode(state.ballPos, new THREE.Color(lv.sky[1]).getHex());
+          }
+        }
       }
 
       function updateParticles(dt) {
@@ -2618,7 +3230,7 @@
         camera.aspect = w / h;
         camera.fov = getBaseFOV();
         camera.updateProjectionMatrix();
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(w, h);
       }
       window.addEventListener('resize', handleResize);
@@ -2662,12 +3274,14 @@
         } else if (state.mode === 'menu') {
           // Gentle scenic orbit camera behind the starting line
           const t = now * 0.00045;
+          camera.up.set(0, 1, 0);
           camera.position.set(Math.sin(t) * 5.2, 5.2, 8.5 + Math.cos(t) * 1.4);
           camera.lookAt(0, 0.8, -14);
           ballMesh.rotation.x -= dt * 0.9;
         }
 
         updateParticles(dt);
+        updateTrail(dt);
         renderer.render(scene, camera);
       }
 
