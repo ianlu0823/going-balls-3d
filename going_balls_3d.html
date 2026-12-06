@@ -1,0 +1,2684 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="極速滾球 3D" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>極速滾球 3D — Sky Roll</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --primary: #ff4757;
+      --primary-dark: #d63031;
+      --accent: #ffa502;
+      --emerald: #2ed573;
+      --sky: #1e90ff;
+      --glass: rgba(15, 23, 42, 0.58);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --text: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a2a6c;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      touch-action: none;
+      overscroll-behavior: none;
+      color: var(--text);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    #hud.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+      white-space: nowrap;
+    }
+
+    .hud-coin {
+      color: #ffd32a;
+    }
+
+    .hud-coin.pop {
+      animation: coinPop 0.28s ease;
+    }
+
+    @keyframes coinPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+
+    .hud-lives {
+      letter-spacing: 2px;
+      font-size: 15px;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .progress-wrap {
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      height: 8px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00d2ff, #2ed573, #ffd32a);
+      border-radius: 999px;
+      transition: width 0.12s linear;
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: linear-gradient(135deg, #2ed573, #1e90ff);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 35;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Touch feedback indicator */
+    #touch-ring {
+      position: fixed;
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      background: rgba(255, 255, 255, 0.1);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      display: none;
+      z-index: 15;
+    }
+
+    #touch-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.78);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+      transform: translate(-50%, -50%);
+    }
+
+    /* Speed badge */
+    #speed-badge {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      right: max(16px, env(safe-area-inset-right));
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.9);
+      pointer-events: none;
+      z-index: 18;
+      display: none;
+    }
+
+    /* Overlays & Modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(10, 18, 36, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 50;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 410px;
+      background: linear-gradient(160deg, rgba(25, 35, 62, 0.94), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 26px;
+      padding: 26px 22px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      animation: cardIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: scale(0.92) translateY(14px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(255, 165, 2, 0.22), rgba(255, 71, 87, 0.25));
+      border: 1px solid rgba(255, 195, 18, 0.45);
+      color: #ffd32a;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+
+    .card h1 {
+      margin: 0 0 6px;
+      font-size: clamp(26px, 6vw, 34px);
+      font-weight: 900;
+      background: linear-gradient(135deg, #ffffff 0%, #70a1ff 50%, #ffd32a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.5px;
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      font-weight: 900;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.78);
+      line-height: 1.5;
+    }
+
+    .level-picker {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .level-chip {
+      padding: 10px 6px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .level-chip .lv-num {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .level-chip .lv-name {
+      display: block;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.7);
+      margin-top: 2px;
+    }
+
+    .level-chip.active {
+      border-color: #ffd32a;
+      background: linear-gradient(135deg, rgba(255, 165, 2, 0.28), rgba(255, 71, 87, 0.25));
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(255, 165, 2, 0.22);
+    }
+
+    .controls-hint {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .hint-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .hint-box strong {
+      display: block;
+      color: #70a1ff;
+      margin-bottom: 3px;
+      font-size: 12.5px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 16px 0 20px;
+    }
+
+    .stat-item {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 10px 6px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.65);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffd32a;
+    }
+
+    .stars-row {
+      font-size: 32px;
+      letter-spacing: 6px;
+      margin-bottom: 6px;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 16px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ff6b81, #ff4757);
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(255, 71, 87, 0.38);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #2ed573, #1dd1a1);
+      color: #0b2215;
+      box-shadow: 0 10px 24px rgba(46, 213, 115, 0.34);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Compact landscape adjustments */
+    @media (max-height: 500px) {
+      .card {
+        padding: 16px 18px;
+        max-width: 480px;
+      }
+      .card h1 { font-size: 22px; }
+      .subtitle { margin-bottom: 10px; font-size: 12.5px; }
+      .controls-hint { margin-bottom: 12px; }
+      .hint-box { padding: 7px 10px; font-size: 11px; }
+      .btn { padding: 10px 16px; font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Top HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-row">
+      <div class="hud-pill" id="hud-level">關卡 1 / 6</div>
+      <div class="hud-pill hud-coin" id="hud-score">🪙 0</div>
+      <div class="hud-pill hud-lives" id="hud-lives">❤️❤️❤️</div>
+      <div class="hud-actions">
+        <button class="icon-btn" id="btn-mute" title="音效開關" aria-label="音效開關">🔊</button>
+        <button class="icon-btn" id="btn-pause" title="暫停" aria-label="暫停">⏸️</button>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div id="progress-bar"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast">檢查點已啟用！</div>
+
+  <!-- Touch Feedback -->
+  <div id="touch-ring"><div id="touch-knob"></div></div>
+
+  <!-- Speed Badge -->
+  <div id="speed-badge">0 km/h</div>
+
+  <!-- Start Modal -->
+  <div class="overlay" id="modal-start">
+    <div class="card">
+      <div class="logo-badge">⚡ 3D 空中滾球闖關</div>
+      <h1>極速滾球 3D</h1>
+      <p class="subtitle">征服空中賽道、閃避機關、撞飛保齡球瓶與木箱，收集金幣衝向終點！</p>
+      <div class="level-picker" id="level-picker">
+        <button class="level-chip active" data-level="0">
+          <span class="lv-num">關卡 1</span>
+          <span class="lv-name">雲端啟程</span>
+        </button>
+        <button class="level-chip" data-level="1">
+          <span class="lv-num">關卡 2</span>
+          <span class="lv-name">疾風平衡</span>
+        </button>
+        <button class="level-chip" data-level="2">
+          <span class="lv-num">關卡 3</span>
+          <span class="lv-name">天際試煉</span>
+        </button>
+        <button class="level-chip" data-level="3">
+          <span class="lv-num">關卡 4</span>
+          <span class="lv-name">霓虹峽谷</span>
+        </button>
+        <button class="level-chip" data-level="4">
+          <span class="lv-num">關卡 5</span>
+          <span class="lv-name">熔岩斷橋</span>
+        </button>
+        <button class="level-chip" data-level="5">
+          <span class="lv-num">關卡 6</span>
+          <span class="lv-name">極光之巔</span>
+        </button>
+      </div>
+      <div class="controls-hint">
+        <div class="hint-box">
+          <strong>📱 手機觸控</strong>
+          單指上滑加速、下滑煞車、左右滑動精準轉向
+        </div>
+        <div class="hint-box">
+          <strong>⌨️ 電腦鍵盤</strong>
+          WASD 或 方向鍵控制滾動，R 鍵快速回到檢查點
+        </div>
+      </div>
+      <div class="btn-stack">
+        <button class="btn btn-primary" id="btn-start">開始遊戲</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div class="overlay hidden" id="modal-pause">
+    <div class="card">
+      <h2>遊戲暫停</h2>
+      <p class="subtitle" id="pause-subtitle">休息一下，準備好再出發！</p>
+      <div class="btn-stack">
+        <button class="btn btn-emerald" id="btn-resume">繼續遊戲</button>
+        <button class="btn btn-secondary" id="btn-pause-restart">重新挑戰本關</button>
+        <button class="btn btn-secondary" id="btn-pause-menu">返回主選單</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fall / Respawn Modal -->
+  <div class="overlay hidden" id="modal-fall">
+    <div class="card">
+      <h2 id="fall-title">掉落賽道！</h2>
+      <p class="subtitle" id="fall-desc">你還剩下 2 條生命，可以從最近的檢查點繼續挑戰。</p>
+      <div class="btn-stack">
+        <button class="btn btn-emerald" id="btn-respawn">從檢查點復活</button>
+        <button class="btn btn-secondary" id="btn-fall-restart">重玩本關</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="overlay hidden" id="modal-gameover">
+    <div class="card">
+      <h2>挑戰失敗</h2>
+      <p class="subtitle">生命值已用完，別氣餒，再來一局！</p>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-label">關卡</div>
+          <div class="stat-value" id="go-level">1</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">總金幣</div>
+          <div class="stat-value" id="go-score">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">進度</div>
+          <div class="stat-value" id="go-progress">0%</div>
+        </div>
+      </div>
+      <div class="btn-stack">
+        <button class="btn btn-primary" id="btn-retry">重新開始</button>
+        <button class="btn btn-secondary" id="btn-go-menu">返回主選單</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Clear Modal -->
+  <div class="overlay hidden" id="modal-clear">
+    <div class="card">
+      <div class="stars-row" id="clear-stars">⭐⭐⭐</div>
+      <h2 id="clear-title">關卡完成！</h2>
+      <p class="subtitle" id="clear-desc">太棒了！你成功抵達終點線。</p>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-label">本關得分</div>
+          <div class="stat-value" id="clear-score">0</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">通關時間</div>
+          <div class="stat-value" id="clear-time">0.0s</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">剩餘生命</div>
+          <div class="stat-value" id="clear-lives">3</div>
+        </div>
+      </div>
+      <div class="btn-stack">
+        <button class="btn btn-emerald" id="btn-next-level">進入下一關</button>
+        <button class="btn btn-secondary" id="btn-clear-replay">重玩本關</button>
+        <button class="btn btn-secondary" id="btn-clear-menu">返回主選單</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. WEB AUDIO SYNTHESIZER (No external audio files)
+      // ============================================================
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.coinCombo = 0;
+          this.lastCoinTime = 0;
+        }
+        unlock() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+        playTone(freq, type, duration, gainVal, slideTo) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          }
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        }
+        coin() {
+          const now = performance.now();
+          if (now - this.lastCoinTime < 650) {
+            this.coinCombo = Math.min(this.coinCombo + 1, 8);
+          } else {
+            this.coinCombo = 0;
+          }
+          this.lastCoinTime = now;
+          const base = 740 * Math.pow(1.06, this.coinCombo);
+          this.playTone(base, 'sine', 0.14, 0.14, base * 1.35);
+        }
+        checkpoint() {
+          this.playTone(523.25, 'triangle', 0.18, 0.16);
+          setTimeout(() => this.playTone(659.25, 'triangle', 0.18, 0.16), 90);
+          setTimeout(() => this.playTone(783.99, 'triangle', 0.28, 0.18), 180);
+        }
+        bump() {
+          this.playTone(150, 'sawtooth', 0.14, 0.15, 55);
+        }
+        propHit() {
+          this.playTone(320, 'triangle', 0.11, 0.15, 140);
+          setTimeout(() => this.playTone(480, 'sine', 0.08, 0.09, 260), 30);
+        }
+        ramp() {
+          this.playTone(260, 'sine', 0.25, 0.11, 560);
+        }
+        fall() {
+          this.playTone(340, 'sine', 0.45, 0.16, 90);
+        }
+        clear() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, i) => {
+            setTimeout(() => this.playTone(n, 'triangle', 0.3, 0.17), i * 110);
+          });
+        }
+      }
+
+      const sfx = new SoundFX();
+
+      // ============================================================
+      // 2. PROCEDURAL TEXTURES
+      // ============================================================
+      function createWoodTexture(baseHex, stripeHex, accentHex) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Subtle plank lines
+        ctx.fillStyle = stripeHex;
+        for (let x = 0; x < 256; x += 32) {
+          ctx.fillRect(x, 0, 3, 256);
+        }
+        // Subtle grain & geometric chevrons
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        for (let y = 0; y < 256; y += 64) {
+          ctx.fillRect(0, y, 256, 4);
+        }
+        // Edge trim
+        ctx.fillStyle = accentHex;
+        ctx.fillRect(0, 0, 14, 256);
+        ctx.fillRect(242, 0, 14, 256);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createRampTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 256, 0, 0);
+        grad.addColorStop(0, '#ff6b35');
+        grad.addColorStop(1, '#ffd32a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 18;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let y = 60; y <= 220; y += 80) {
+          ctx.beginPath();
+          ctx.moveTo(56, y);
+          ctx.lineTo(128, y - 44);
+          ctx.lineTo(200, y);
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createCheckerTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const size = 32;
+        for (let y = 0; y < 256; y += size) {
+          for (let x = 0; x < 256; x += size) {
+            ctx.fillStyle = ((x / size + y / size) % 2 === 0) ? '#ffffff' : '#1e272e';
+            ctx.fillRect(x, y, size, size);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createBallTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+
+        // Brushed metallic base
+        const grad = ctx.createLinearGradient(0, 0, 512, 256);
+        grad.addColorStop(0, '#f5f6fa');
+        grad.addColorStop(0.5, '#ced6e0');
+        grad.addColorStop(1, '#a4b0be');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 256);
+
+        // High-contrast racing bands & geometric dots so 3D rotation is super clear
+        ctx.fillStyle = '#ff4757';
+        ctx.fillRect(0, 96, 512, 64);
+        ctx.fillStyle = '#ffd32a';
+        ctx.fillRect(0, 118, 512, 20);
+
+        ctx.fillStyle = '#1e90ff';
+        for (let x = 0; x < 512; x += 64) {
+          ctx.beginPath();
+          ctx.arc(x + 32, 48, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(x + 32, 208, 16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#2f3542';
+        for (let x = 0; x < 512; x += 128) {
+          ctx.fillRect(x, 0, 10, 256);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        return tex;
+      }
+
+      function createCrateTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#e19b50';
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.strokeStyle = '#9c5a20';
+        ctx.lineWidth = 12;
+        ctx.strokeRect(6, 6, 116, 116);
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(12, 12);
+        ctx.lineTo(116, 116);
+        ctx.moveTo(116, 12);
+        ctx.lineTo(12, 116);
+        ctx.stroke();
+        return new THREE.CanvasTexture(c);
+      }
+
+      function createSkyTexture(topColor, midColor, botColor) {
+        const c = document.createElement('canvas');
+        c.width = 32;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 512);
+        g.addColorStop(0, topColor);
+        g.addColorStop(0.52, midColor);
+        g.addColorStop(1, botColor);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 32, 512);
+        return new THREE.CanvasTexture(c);
+      }
+
+      // ============================================================
+      // 3. LEVEL DEFINITIONS (3 Escalating Courses)
+      // ============================================================
+      // Coordinates: Ball rolls primarily along -Z.
+      // Each segment: { x, y, z, w, l, h, slopeEndY?, type: 'wide'|'beam'|'ramp'|'finish', rails?: boolean, rotY?: number }
+      // For simplicity and rock-solid physics, segments can also be angled via `rotY` (radians around Y) or chained smoothly!
+      const LEVELS = [
+        {
+          name: '雲端啟程',
+          sky: ['#0077ff', '#48dbfb', '#ffecd2'],
+          fogColor: 0x87e0ff,
+          trackColors: ['#f6b93b', '#e58e26', '#ffffff'],
+          beamColors: ['#ff6b6b', '#ee5253', '#ffeaa7'],
+          segments: [
+            // Start wide platform
+            { x: 0, y: 0, z: -12, w: 6.5, l: 28, type: 'wide', rails: true },
+            // Gentle curve right (3 angled segments forming a smooth turn)
+            { x: 1.8, y: 0, z: -31, w: 5.5, l: 13, rotY: -0.28, type: 'wide' },
+            { x: 5.2, y: 0, z: -42.5, w: 5.5, l: 13, rotY: -0.28, type: 'wide' },
+            { x: 7.0, y: 0, z: -57, w: 6.0, l: 18, type: 'wide' },
+            // Checkpoint 1 area + Ramp jump over gap
+            { x: 7.0, y: 0, z: -72, w: 5.5, l: 12, type: 'ramp', slopeEndY: 2.6 },
+            // Gap of ~5.5 units -> Landing platform
+            { x: 7.0, y: 0.4, z: -96, w: 6.4, l: 25, type: 'wide' },
+            // Narrow balance beam
+            { x: 7.0, y: 0.4, z: -119, w: 2.2, l: 22, type: 'beam' },
+            // Final wide sprint with bowling pins & finish
+            { x: 7.0, y: 0.4, z: -145, w: 6.8, l: 32, type: 'wide', rails: true },
+            { x: 7.0, y: 0.4, z: -165, w: 7.4, l: 10, type: 'finish' }
+          ],
+          checkpoints: [
+            { x: 7.0, y: 0, z: -57, w: 6.0 }
+          ],
+          movers: [
+            { x: 7.0, y: 1.25, z: -98, w: 2.2, h: 1.5, d: 1.2, range: 2.0, speed: 1.9, phase: 0 }
+          ],
+          sweepers: [],
+          crates: [
+            { x: -1.1, y: 0.55, z: -18 },
+            { x: 0, y: 0.55, z: -18 },
+            { x: 1.1, y: 0.55, z: -18 },
+            { x: -0.55, y: 1.55, z: -18 },
+            { x: 0.55, y: 1.55, z: -18 }
+          ],
+          pins: [
+            // Bowling triangle before finish
+            { x: 7.0, y: 0.4, z: -144 },
+            { x: 6.3, y: 0.4, z: -145.2 },
+            { x: 7.7, y: 0.4, z: -145.2 },
+            { x: 5.6, y: 0.4, z: -146.4 },
+            { x: 7.0, y: 0.4, z: -146.4 },
+            { x: 8.4, y: 0.4, z: -146.4 }
+          ],
+          coins: [
+            { x: 0, y: 0.85, z: -6 }, { x: 0, y: 0.85, z: -10 }, { x: 0, y: 0.85, z: -14 },
+            { x: 1.8, y: 0.85, z: -31 }, { x: 5.2, y: 0.85, z: -42.5 },
+            { x: 7.0, y: 2.2, z: -74 }, { x: 7.0, y: 3.4, z: -79 }, { x: 7.0, y: 2.4, z: -83 },
+            { x: 7.0, y: 1.25, z: -112 }, { x: 7.0, y: 1.25, z: -119 }, { x: 7.0, y: 1.25, z: -126 },
+            { x: 7.0, y: 1.25, z: -136 }, { x: 7.0, y: 1.25, z: -152 }
+          ],
+          finishZ: -163
+        },
+        {
+          name: '疾風平衡',
+          sky: ['#ff5e62', '#ff9966', '#ffeaa7'],
+          fogColor: 0xffb88c,
+          trackColors: ['#1e90ff', '#3742fa', '#ffffff'],
+          beamColors: ['#ffa502', '#ff7f50', '#ffffff'],
+          segments: [
+            { x: 0, y: 0, z: -11, w: 6.0, l: 26, type: 'wide', rails: true },
+            // Narrow beam 1
+            { x: 0, y: 0, z: -34, w: 2.0, l: 22, type: 'beam' },
+            // Arena with Rotating Sweeper
+            { x: 0, y: 0, z: -57, w: 7.6, l: 26, type: 'wide' },
+            // S-bend left
+            { x: -2.2, y: 0, z: -75.5, w: 5.0, l: 14, rotY: 0.32, type: 'wide' },
+            { x: -6.2, y: 0, z: -87.5, w: 5.0, l: 14, rotY: 0.32, type: 'wide' },
+            // Checkpoint platform
+            { x: -8.0, y: 0, z: -102, w: 6.0, l: 17, type: 'wide' },
+            // Ramp 1
+            { x: -8.0, y: 0, z: -116, w: 4.8, l: 12, type: 'ramp', slopeEndY: 2.8 },
+            // Mid landing + twin movers
+            { x: -8.0, y: 0.5, z: -141, w: 6.2, l: 28, type: 'wide' },
+            // Narrow beam 2 shifted
+            { x: -8.0, y: 0.5, z: -165, w: 1.85, l: 22, type: 'beam' },
+            // Ramp 2 into finish
+            { x: -8.0, y: 0.5, z: -181, w: 4.8, l: 11, type: 'ramp', slopeEndY: 3.0 },
+            { x: -8.0, y: 1.0, z: -206, w: 7.0, l: 28, type: 'wide', rails: true },
+            { x: -8.0, y: 1.0, z: -224, w: 7.6, l: 10, type: 'finish' }
+          ],
+          checkpoints: [
+            { x: -8.0, y: 0, z: -101, w: 6.0 }
+          ],
+          movers: [
+            { x: -8.0, y: 1.35, z: -137, w: 2.3, h: 1.5, d: 1.2, range: 2.1, speed: 2.4, phase: 0 },
+            { x: -8.0, y: 1.35, z: -146, w: 2.3, h: 1.5, d: 1.2, range: 2.1, speed: 2.4, phase: Math.PI }
+          ],
+          sweepers: [
+            { x: 0, y: 0.65, z: -57, length: 6.8, speed: 1.75 }
+          ],
+          crates: [
+            { x: -9.1, y: 1.55, z: -202 },
+            { x: -8.0, y: 1.55, z: -202 },
+            { x: -6.9, y: 1.55, z: -202 },
+            { x: -8.55, y: 2.55, z: -202 },
+            { x: -7.45, y: 2.55, z: -202 }
+          ],
+          pins: [
+            { x: 0, y: 0, z: -16 },
+            { x: -0.7, y: 0, z: -17.2 },
+            { x: 0.7, y: 0, z: -17.2 },
+            { x: -8.0, y: 1.0, z: -210 },
+            { x: -8.7, y: 1.0, z: -211.2 },
+            { x: -7.3, y: 1.0, z: -211.2 }
+          ],
+          coins: [
+            { x: 0, y: 0.85, z: -8 }, { x: 0, y: 0.85, z: -28 }, { x: 0, y: 0.85, z: -34 }, { x: 0, y: 0.85, z: -40 },
+            { x: -2.2, y: 0.85, z: -75.5 }, { x: -6.2, y: 0.85, z: -87.5 },
+            { x: -8.0, y: 3.6, z: -124 }, { x: -8.0, y: 2.8, z: -127 },
+            { x: -8.0, y: 1.35, z: -160 }, { x: -8.0, y: 1.35, z: -166 }, { x: -8.0, y: 1.35, z: -172 },
+            { x: -8.0, y: 3.9, z: -189 }, { x: -8.0, y: 1.85, z: -214 }
+          ],
+          finishZ: -222
+        },
+        {
+          name: '天際試煉',
+          sky: ['#1e1b4b', '#6c5ce7', '#fd79a8'],
+          fogColor: 0x9b72cf,
+          trackColors: ['#00cec9', '#0984e3', '#ffeaa7'],
+          beamColors: ['#e84393', '#d63031', '#ffffff'],
+          segments: [
+            { x: 0, y: 0, z: -11, w: 5.8, l: 26, type: 'wide', rails: true },
+            // Fast ramp jump
+            { x: 0, y: 0, z: -29, w: 4.5, l: 12, type: 'ramp', slopeEndY: 3.2 },
+            // Sweeper Arena 1
+            { x: 0, y: 0.6, z: -55, w: 7.4, l: 28, type: 'wide' },
+            // Zig-zag narrow beams with generous connector platform
+            { x: 0, y: 0.6, z: -76, w: 2.1, l: 16, type: 'beam' },
+            { x: 2.1, y: 0.6, z: -87, w: 6.6, l: 10, type: 'wide' },
+            { x: 4.2, y: 0.6, z: -98, w: 2.1, l: 16, type: 'beam' },
+            // Checkpoint 1
+            { x: 4.2, y: 0.6, z: -115, w: 6.2, l: 20, type: 'wide' },
+            // Triple moving blocks corridor
+            { x: 4.2, y: 0.6, z: -143, w: 6.2, l: 38, type: 'wide' },
+            // Smoother, wider curve back to center
+            { x: 2.1, y: 0.6, z: -169, w: 6.0, l: 17, rotY: 0.24, type: 'wide' },
+            { x: 0, y: 0.6, z: -183, w: 6.8, l: 18, type: 'wide' },
+            // Sweeper Arena 2 + Ramp
+            { x: 0, y: 0.6, z: -206, w: 7.6, l: 28, type: 'wide' },
+            { x: 0, y: 0.6, z: -225, w: 4.4, l: 12, type: 'ramp', slopeEndY: 3.8 },
+            // Grand Bowling Finale
+            { x: 0, y: 1.2, z: -254, w: 7.2, l: 34, type: 'wide', rails: true },
+            { x: 0, y: 1.2, z: -275, w: 8.0, l: 10, type: 'finish' }
+          ],
+          checkpoints: [
+            { x: 4.2, y: 0.6, z: -114, w: 6.2 },
+            { x: 0, y: 0.6, z: -183, w: 6.6 }
+          ],
+          movers: [
+            { x: 4.2, y: 1.45, z: -131, w: 2.3, h: 1.6, d: 1.2, range: 2.0, speed: 2.6, phase: 0 },
+            { x: 4.2, y: 1.45, z: -141, w: 2.3, h: 1.6, d: 1.2, range: 2.0, speed: 2.7, phase: 2.1 },
+            { x: 4.2, y: 1.45, z: -151, w: 2.3, h: 1.6, d: 1.2, range: 2.0, speed: 2.6, phase: 4.2 }
+          ],
+          sweepers: [
+            { x: 0, y: 1.25, z: -55, length: 6.8, speed: 2.1 },
+            { x: 0, y: 1.25, z: -206, length: 7.0, speed: -2.35 }
+          ],
+          crates: [
+            { x: 3.1, y: 1.15, z: -120 },
+            { x: 4.2, y: 1.15, z: -120 },
+            { x: 5.3, y: 1.15, z: -120 },
+            { x: -1.1, y: 1.75, z: -245 },
+            { x: 0, y: 1.75, z: -245 },
+            { x: 1.1, y: 1.75, z: -245 },
+            { x: -0.55, y: 2.75, z: -245 },
+            { x: 0.55, y: 2.75, z: -245 }
+          ],
+          pins: [
+            // 10-pin grand bowling finale!
+            { x: 0, y: 1.2, z: -255 },
+            { x: -0.65, y: 1.2, z: -256.1 }, { x: 0.65, y: 1.2, z: -256.1 },
+            { x: -1.3, y: 1.2, z: -257.2 }, { x: 0, y: 1.2, z: -257.2 }, { x: 1.3, y: 1.2, z: -257.2 },
+            { x: -1.95, y: 1.2, z: -258.3 }, { x: -0.65, y: 1.2, z: -258.3 }, { x: 0.65, y: 1.2, z: -258.3 }, { x: 1.95, y: 1.2, z: -258.3 }
+          ],
+          coins: [
+            { x: 0, y: 0.85, z: -10 }, { x: 0, y: 4.0, z: -38 }, { x: 0, y: 3.0, z: -41 },
+            { x: 0, y: 1.45, z: -76 }, { x: 2.1, y: 1.45, z: -87 }, { x: 4.2, y: 1.45, z: -98 },
+            { x: 4.2, y: 1.45, z: -136 }, { x: 4.2, y: 1.45, z: -146 },
+            { x: 2.1, y: 1.45, z: -169 }, { x: 0, y: 1.45, z: -195 },
+            { x: 0, y: 4.6, z: -234 }, { x: 0, y: 3.4, z: -238 },
+            { x: 0, y: 2.05, z: -262 }, { x: 0, y: 2.05, z: -266 }
+          ],
+          finishZ: -273
+        },
+        {
+          name: '霓虹峽谷',
+          sky: ['#0f2027', '#2c5364', '#00f2fe'],
+          fogColor: 0x38ada9,
+          trackColors: ['#2d3436', '#00cec9', '#fd79a8'],
+          beamColors: ['#fdcb6e', '#e17055', '#ffffff'],
+          segments: [
+            { x: 0, y: 0, z: -11, w: 6.0, l: 26, type: 'wide', rails: true },
+            { x: 0, y: 0, z: -36, w: 7.4, l: 26, type: 'wide' },
+            // Smooth right S-curve
+            { x: 2.2, y: 0, z: -56, w: 5.8, l: 16, rotY: -0.25, type: 'wide' },
+            { x: 6.1, y: 0, z: -70.5, w: 5.8, l: 16, rotY: -0.25, type: 'wide' },
+            // Checkpoint 1
+            { x: 8.2, y: 0, z: -87, w: 6.4, l: 20, type: 'wide' },
+            // Beam + Island + Ramp 1
+            { x: 8.2, y: 0, z: -107, w: 2.1, l: 22, type: 'beam' },
+            { x: 8.2, y: 0, z: -127, w: 6.2, l: 20, type: 'wide' },
+            { x: 8.2, y: 0, z: -142, w: 4.8, l: 12, type: 'ramp', slopeEndY: 3.2 },
+            // Twin Sweeper Arena
+            { x: 8.2, y: 0.5, z: -172, w: 7.6, l: 38, type: 'wide' },
+            // Checkpoint 2 + Ramp 2
+            { x: 8.2, y: 0.5, z: -199, w: 6.4, l: 18, type: 'wide' },
+            { x: 8.2, y: 0.5, z: -213, w: 4.8, l: 12, type: 'ramp', slopeEndY: 3.6 },
+            // Finale
+            { x: 8.2, y: 1.0, z: -242, w: 7.2, l: 35, type: 'wide', rails: true },
+            { x: 8.2, y: 1.0, z: -263, w: 8.0, l: 10, type: 'finish' }
+          ],
+          checkpoints: [
+            { x: 8.2, y: 0, z: -86, w: 6.4 },
+            { x: 8.2, y: 0.5, z: -199, w: 6.4 }
+          ],
+          movers: [
+            { x: 8.2, y: 0.85, z: -127, w: 2.3, h: 1.6, d: 1.2, range: 2.0, speed: 2.6, phase: 0 }
+          ],
+          sweepers: [
+            { x: 0, y: 0.65, z: -36, length: 6.8, speed: 1.95 },
+            { x: 8.2, y: 1.15, z: -165, length: 7.0, speed: 2.15 },
+            { x: 8.2, y: 1.15, z: -180, length: 7.0, speed: -2.25 }
+          ],
+          crates: [
+            { x: 7.1, y: 1.55, z: -234 },
+            { x: 8.2, y: 1.55, z: -234 },
+            { x: 9.3, y: 1.55, z: -234 },
+            { x: 7.65, y: 2.55, z: -234 },
+            { x: 8.75, y: 2.55, z: -234 }
+          ],
+          pins: [
+            { x: 8.2, y: 1.0, z: -245 },
+            { x: 7.5, y: 1.0, z: -246.2 }, { x: 8.9, y: 1.0, z: -246.2 },
+            { x: 6.8, y: 1.0, z: -247.4 }, { x: 8.2, y: 1.0, z: -247.4 }, { x: 9.6, y: 1.0, z: -247.4 }
+          ],
+          coins: [
+            { x: 0, y: 0.85, z: -12 }, { x: 2.2, y: 0.85, z: -56 }, { x: 6.1, y: 0.85, z: -70.5 },
+            { x: 8.2, y: 0.85, z: -102 }, { x: 8.2, y: 0.85, z: -112 },
+            { x: 8.2, y: 3.9, z: -150 }, { x: 8.2, y: 2.8, z: -154 },
+            { x: 8.2, y: 1.35, z: -172 }, { x: 8.2, y: 4.3, z: -221 },
+            { x: 8.2, y: 1.85, z: -252 }, { x: 8.2, y: 1.85, z: -256 }
+          ],
+          finishZ: -261
+        },
+        {
+          name: '熔岩斷橋',
+          sky: ['#2c003e', '#d63031', '#fdcb6e'],
+          fogColor: 0xe17055,
+          trackColors: ['#e17055', '#d63031', '#ffeaa7'],
+          beamColors: ['#f9ca24', '#f0932b', '#ffffff'],
+          segments: [
+            { x: 0, y: 0, z: -11, w: 6.0, l: 26, type: 'wide', rails: true },
+            // Island hopping double ramps
+            { x: 0, y: 0, z: -29, w: 4.6, l: 12, type: 'ramp', slopeEndY: 3.0 },
+            { x: 0, y: 0.4, z: -50, w: 6.2, l: 20, type: 'wide' },
+            { x: 0, y: 0.4, z: -65, w: 4.6, l: 12, type: 'ramp', slopeEndY: 3.5 },
+            // Checkpoint 1
+            { x: 0, y: 0.8, z: -89, w: 6.6, l: 26, type: 'wide' },
+            // Left S-curve
+            { x: -2.2, y: 0.8, z: -109, w: 5.8, l: 16, rotY: 0.25, type: 'wide' },
+            { x: -6.1, y: 0.8, z: -123.5, w: 5.8, l: 16, rotY: 0.25, type: 'wide' },
+            // Movers + Sweeper Gauntlet
+            { x: -8.2, y: 0.8, z: -158, w: 7.4, l: 56, type: 'wide' },
+            // Checkpoint 2
+            { x: -8.2, y: 0.8, z: -194, w: 6.4, l: 18, type: 'wide' },
+            // Offset dual balance beams with wide mid-pad
+            { x: -8.2, y: 0.8, z: -214, w: 2.0, l: 22, type: 'beam' },
+            { x: -5.8, y: 0.8, z: -229, w: 7.2, l: 10, type: 'wide' },
+            { x: -3.4, y: 0.8, z: -244, w: 2.0, l: 22, type: 'beam' },
+            // Final Sprint
+            { x: -3.4, y: 0.8, z: -273, w: 7.4, l: 38, type: 'wide', rails: true },
+            { x: -3.4, y: 0.8, z: -296, w: 8.0, l: 10, type: 'finish' }
+          ],
+          checkpoints: [
+            { x: 0, y: 0.8, z: -86, w: 6.6 },
+            { x: -8.2, y: 0.8, z: -194, w: 6.4 }
+          ],
+          movers: [
+            { x: -0.0, y: 1.25, z: -50, w: 2.2, h: 1.5, d: 1.2, range: 2.0, speed: 2.4, phase: 0 },
+            { x: -8.2, y: 1.65, z: -142, w: 2.4, h: 1.6, d: 1.2, range: 2.3, speed: 2.7, phase: 0.5 },
+            { x: -8.2, y: 1.65, z: -174, w: 2.4, h: 1.6, d: 1.2, range: 2.3, speed: 2.9, phase: 3.1 }
+          ],
+          sweepers: [
+            { x: -8.2, y: 1.45, z: -158, length: 7.0, speed: 2.3 }
+          ],
+          crates: [
+            { x: -1.1, y: 1.35, z: -95 },
+            { x: 0, y: 1.35, z: -95 },
+            { x: 1.1, y: 1.35, z: -95 },
+            { x: -4.5, y: 1.35, z: -266 },
+            { x: -3.4, y: 1.35, z: -266 },
+            { x: -2.3, y: 1.35, z: -266 }
+          ],
+          pins: [
+            { x: -3.4, y: 0.8, z: -277 },
+            { x: -4.1, y: 0.8, z: -278.2 }, { x: -2.7, y: 0.8, z: -278.2 },
+            { x: -4.8, y: 0.8, z: -279.4 }, { x: -3.4, y: 0.8, z: -279.4 }, { x: -2.0, y: 0.8, z: -279.4 }
+          ],
+          coins: [
+            { x: 0, y: 3.8, z: -37 }, { x: 0, y: 4.2, z: -73 },
+            { x: -2.2, y: 1.65, z: -109 }, { x: -6.1, y: 1.65, z: -123.5 },
+            { x: -8.2, y: 1.65, z: -149 }, { x: -8.2, y: 1.65, z: -166 },
+            { x: -8.2, y: 1.65, z: -214 }, { x: -5.8, y: 1.65, z: -229 }, { x: -3.4, y: 1.65, z: -244 },
+            { x: -3.4, y: 1.65, z: -285 }, { x: -3.4, y: 1.65, z: -289 }
+          ],
+          finishZ: -294
+        },
+        {
+          name: '極光之巔',
+          sky: ['#091e3a', '#00b894', '#81ecec'],
+          fogColor: 0x00cec9,
+          trackColors: ['#0984e3', '#74b9ff', '#ffeaa7'],
+          beamColors: ['#ff7675', '#d63031', '#ffffff'],
+          segments: [
+            { x: 0, y: 0, z: -11, w: 6.0, l: 26, type: 'wide', rails: true },
+            { x: 0, y: 0, z: -38, w: 7.6, l: 30, type: 'wide' },
+            // High-speed Ramp 1
+            { x: 0, y: 0, z: -58, w: 4.8, l: 12, type: 'ramp', slopeEndY: 3.4 },
+            // Twin Movers Runway
+            { x: 0, y: 0.6, z: -87, w: 6.6, l: 36, type: 'wide' },
+            // Checkpoint 1
+            { x: 0, y: 0.6, z: -113, w: 6.6, l: 18, type: 'wide' },
+            // Sweeping S-Chicane
+            { x: 2.2, y: 0.6, z: -129, w: 5.8, l: 16, rotY: -0.24, type: 'wide' },
+            { x: 4.2, y: 0.6, z: -144, w: 6.4, l: 16, type: 'wide' },
+            { x: 2.1, y: 0.6, z: -159, w: 5.8, l: 16, rotY: 0.24, type: 'wide' },
+            // Long Sky Balance Beam
+            { x: 0, y: 0.6, z: -178, w: 2.0, l: 24, type: 'beam' },
+            // Checkpoint 2
+            { x: 0, y: 0.6, z: -199, w: 6.8, l: 20, type: 'wide' },
+            // Twin Sweeper Arena
+            { x: 0, y: 0.6, z: -229, w: 7.8, l: 42, type: 'wide' },
+            // Mega Launch Ramp
+            { x: 0, y: 0.6, z: -255, w: 5.0, l: 12, type: 'ramp', slopeEndY: 4.0 },
+            // Grand Championship Alley
+            { x: 0, y: 1.2, z: -286, w: 7.8, l: 38, type: 'wide', rails: true },
+            { x: 0, y: 1.2, z: -309, w: 8.4, l: 10, type: 'finish' }
+          ],
+          checkpoints: [
+            { x: 0, y: 0.6, z: -113, w: 6.6 },
+            { x: 0, y: 0.6, z: -199, w: 6.8 }
+          ],
+          movers: [
+            { x: 0, y: 1.45, z: -80, w: 2.4, h: 1.6, d: 1.2, range: 2.1, speed: 2.8, phase: 0 },
+            { x: 0, y: 1.45, z: -94, w: 2.4, h: 1.6, d: 1.2, range: 2.1, speed: 2.8, phase: Math.PI },
+            { x: 4.2, y: 1.45, z: -144, w: 2.3, h: 1.6, d: 1.2, range: 2.0, speed: 2.7, phase: 1.2 }
+          ],
+          sweepers: [
+            { x: 0, y: 0.65, z: -38, length: 7.0, speed: 2.2 },
+            { x: 0, y: 1.25, z: -220, length: 7.2, speed: 2.3 },
+            { x: 0, y: 1.25, z: -238, length: 7.2, speed: -2.45 }
+          ],
+          crates: [
+            { x: -1.1, y: 0.55, z: -26 },
+            { x: 0, y: 0.55, z: -26 },
+            { x: 1.1, y: 0.55, z: -26 },
+            { x: -1.1, y: 1.75, z: -275 },
+            { x: 0, y: 1.75, z: -275 },
+            { x: 1.1, y: 1.75, z: -275 },
+            { x: -0.55, y: 2.75, z: -275 },
+            { x: 0.55, y: 2.75, z: -275 }
+          ],
+          pins: [
+            { x: 0, y: 1.2, z: -286 },
+            { x: -0.65, y: 1.2, z: -287.1 }, { x: 0.65, y: 1.2, z: -287.1 },
+            { x: -1.3, y: 1.2, z: -288.2 }, { x: 0, y: 1.2, z: -288.2 }, { x: 1.3, y: 1.2, z: -288.2 },
+            { x: -1.95, y: 1.2, z: -289.3 }, { x: -0.65, y: 1.2, z: -289.3 }, { x: 0.65, y: 1.2, z: -289.3 }, { x: 1.95, y: 1.2, z: -289.3 }
+          ],
+          coins: [
+            { x: 0, y: 0.85, z: -12 }, { x: 0, y: 4.2, z: -66 },
+            { x: 0, y: 1.45, z: -87 }, { x: 2.2, y: 1.45, z: -129 },
+            { x: 4.2, y: 1.45, z: -144 }, { x: 2.1, y: 1.45, z: -159 },
+            { x: 0, y: 1.45, z: -174 }, { x: 0, y: 1.45, z: -182 },
+            { x: 0, y: 1.45, z: -229 }, { x: 0, y: 4.8, z: -264 },
+            { x: 0, y: 2.05, z: -294 }, { x: 0, y: 2.05, z: -298 }
+          ],
+          finishZ: -307
+        }
+      ];
+
+      // ============================================================
+      // 4. THREE.JS SCENE SETUP
+      // ============================================================
+      const container = document.getElementById('game-container');
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.45, 340);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Lights
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b4d71, 0.85);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+      dirLight.position.set(18, 34, 18);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 512;
+      dirLight.shadow.mapSize.height = 512;
+      dirLight.shadow.camera.near = 5;
+      dirLight.shadow.camera.far = 110;
+      const d = 28;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      dirLight.shadow.bias = -0.0012;
+      dirLight.shadow.normalBias = 0.035;
+      scene.add(dirLight);
+      scene.add(dirLight.target);
+
+      // Sky dome
+      const skyGeo = new THREE.SphereGeometry(260, 24, 16);
+      const skyMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false });
+      const skyDome = new THREE.Mesh(skyGeo, skyMat);
+      scene.add(skyDome);
+
+      // Reusable Textures
+      const ballTex = createBallTexture();
+      const rampTex = createRampTexture();
+      const checkerTex = createCheckerTexture();
+      const crateTex = createCrateTexture();
+
+      // Ball Mesh
+      const BALL_RADIUS = 0.55;
+      const ballGeo = new THREE.SphereGeometry(BALL_RADIUS, 32, 24);
+      const ballMat = new THREE.MeshStandardMaterial({
+        map: ballTex,
+        metalness: 0.55,
+        roughness: 0.22
+      });
+      const ballMesh = new THREE.Mesh(ballGeo, ballMat);
+      ballMesh.castShadow = true;
+      ballMesh.receiveShadow = true;
+      scene.add(ballMesh);
+
+      // Groups for dynamic level objects & particles
+      let levelGroup = new THREE.Group();
+      scene.add(levelGroup);
+
+      const PARTICLE_POOL_SIZE = 72;
+      const particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+      const particleMatCache = new Map();
+      function getParticleMat(colorHex) {
+        let mat = particleMatCache.get(colorHex);
+        if (!mat) {
+          mat = new THREE.MeshBasicMaterial({ color: colorHex });
+          particleMatCache.set(colorHex, mat);
+        }
+        return mat;
+      }
+      const particlePool = [];
+      let particleCursor = 0;
+      for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
+        const m = new THREE.Mesh(particleGeo, getParticleMat(0xffd32a));
+        m.visible = false;
+        scene.add(m);
+        particlePool.push({ mesh: m, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.8, active: false });
+      }
+
+      function spawnParticles(pos, colorHex, count = 10, speed = 7) {
+        const mat = getParticleMat(colorHex);
+        for (let i = 0; i < count; i++) {
+          const p = particlePool[particleCursor];
+          particleCursor = (particleCursor + 1) % PARTICLE_POOL_SIZE;
+          p.mesh.material = mat;
+          p.mesh.position.copy(pos);
+          p.mesh.scale.setScalar(1);
+          p.mesh.visible = true;
+          p.vx = (Math.random() - 0.5) * speed * 2;
+          p.vy = Math.random() * speed + 2;
+          p.vz = (Math.random() - 0.5) * speed * 2;
+          p.life = 0.5 + Math.random() * 0.3;
+          p.maxLife = p.life;
+          p.active = true;
+        }
+      }
+
+      // ============================================================
+      // 5. GAME STATE & LEVEL BUILDER
+      // ============================================================
+      const state = {
+        mode: 'menu', // 'menu' | 'playing' | 'paused' | 'fall' | 'gameover' | 'clear'
+        levelIdx: 0,
+        lives: 3,
+        score: 0,
+        levelScore: 0,
+        elapsed: 0,
+        checkpoint: new THREE.Vector3(0, BALL_RADIUS + 0.1, 0),
+        ballPos: new THREE.Vector3(0, BALL_RADIUS + 0.1, 0),
+        ballVel: new THREE.Vector3(0, 0, 0),
+        grounded: false,
+        onRampLastFrame: false,
+        shakeTime: 0,
+        simTime: 0
+      };
+
+      // Active level runtime entities
+      let trackColliders = [];
+      let movers = [];
+      let sweepers = [];
+      let dynamicProps = [];
+      let coins = [];
+      let checkpoints = [];
+      let finishZ = -150;
+      let startZ = 0;
+
+      const SHARED_TEX = new Set([ballTex, rampTex, checkerTex, crateTex]);
+      function clearLevelGroup() {
+        const disposedGeo = new Set();
+        const disposedMat = new Set();
+        levelGroup.traverse((obj) => {
+          if (obj.geometry && !disposedGeo.has(obj.geometry)) {
+            disposedGeo.add(obj.geometry);
+            obj.geometry.dispose();
+          }
+          if (obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => {
+              if (m && !disposedMat.has(m)) {
+                disposedMat.add(m);
+                if (m.map && !SHARED_TEX.has(m.map)) m.map.dispose();
+                m.dispose();
+              }
+            });
+          }
+        });
+        while (levelGroup.children.length > 0) {
+          levelGroup.remove(levelGroup.children[0]);
+        }
+        trackColliders = [];
+        movers = [];
+        sweepers = [];
+        dynamicProps = [];
+        coins = [];
+        checkpoints = [];
+      }
+
+      function buildPinMesh() {
+        const g = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.1 });
+        const stripeMat = new THREE.MeshStandardMaterial({ color: 0xff4757, roughness: 0.3 });
+
+        const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.72, 12), bodyMat);
+        lower.position.y = 0.36;
+        lower.castShadow = true;
+        g.add(lower);
+
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.22, 12), stripeMat);
+        neck.position.y = 0.82;
+        neck.castShadow = true;
+        g.add(neck);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), bodyMat);
+        head.position.y = 1.02;
+        head.castShadow = true;
+        g.add(head);
+
+        return g;
+      }
+
+      function buildDecorClouds(levelDef) {
+        const cloudMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 0.9,
+          metalness: 0,
+          transparent: true,
+          opacity: 0.86
+        });
+        const pillarMat = new THREE.MeshStandardMaterial({
+          color: levelDef.fogColor,
+          roughness: 0.6,
+          metalness: 0.15,
+          transparent: true,
+          opacity: 0.45
+        });
+
+        for (let i = 0; i < 26; i++) {
+          const cloud = new THREE.Group();
+          const puffs = 3 + (i % 3);
+          for (let p = 0; p < puffs; p++) {
+            const s = new THREE.Mesh(new THREE.SphereGeometry(2.2 + Math.random() * 2.2, 10, 8), cloudMat);
+            s.position.set((p - 1) * 2.6, Math.random() * 1.1, (Math.random() - 0.5) * 2);
+            cloud.add(s);
+          }
+          const side = i % 2 === 0 ? -1 : 1;
+          cloud.position.set(
+            side * (20 + Math.random() * 38),
+            -6 + Math.random() * 26,
+            -i * 12 + 10
+          );
+          levelGroup.add(cloud);
+        }
+
+        // Distant floating geometric monoliths for speed perception
+        for (let i = 0; i < 16; i++) {
+          const h = 14 + Math.random() * 26;
+          const box = new THREE.Mesh(new THREE.BoxGeometry(3.5, h, 3.5), pillarMat);
+          const side = i % 2 === 0 ? -1 : 1;
+          box.position.set(
+            side * (16 + Math.random() * 24),
+            -18 + Math.random() * 14,
+            -i * 18
+          );
+          levelGroup.add(box);
+        }
+      }
+
+      function loadLevel(idx, keepLives = false) {
+        clearLevelGroup();
+        state.levelIdx = idx;
+        const lv = LEVELS[idx];
+        if (!keepLives) {
+          state.lives = 3;
+          state.levelScore = 0;
+        }
+        state.elapsed = 0;
+        finishZ = lv.finishZ;
+        startZ = 0;
+
+        // Sky & Fog
+        skyMat.map = createSkyTexture(lv.sky[0], lv.sky[1], lv.sky[2]);
+        skyMat.needsUpdate = true;
+        scene.fog = new THREE.Fog(lv.fogColor, 65, 220);
+
+        const wideTex = createWoodTexture(lv.trackColors[0], lv.trackColors[1], lv.trackColors[2]);
+        const beamTex = createWoodTexture(lv.beamColors[0], lv.beamColors[1], lv.beamColors[2]);
+
+        const railMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.25 });
+
+        // Build Track Segments (micro vertical stagger + polygonOffset prevents coplanar z-fighting)
+        lv.segments.forEach((seg, segIdx) => {
+          const thickness = 0.8;
+          const rotY = seg.rotY || 0;
+          const zFightOffset = (segIdx % 5) * 0.005;
+          let mesh;
+
+          if (seg.type === 'ramp') {
+            const rise = (seg.slopeEndY || 2.5) - seg.y;
+            const slopeLen = Math.hypot(seg.l, rise);
+            const pitch = Math.atan2(rise, seg.l);
+            const rTex = rampTex.clone();
+            rTex.needsUpdate = true;
+            rTex.repeat.set(1, Math.max(1, Math.round(seg.l / 5)));
+            const mat = new THREE.MeshStandardMaterial({ map: rTex, roughness: 0.4, metalness: 0.15 });
+            mesh = new THREE.Mesh(new THREE.BoxGeometry(seg.w, thickness, slopeLen), mat);
+            mesh.position.set(seg.x, seg.y + rise * 0.5 - thickness * 0.5, seg.z);
+            mesh.rotation.x = pitch; // +X rotation tilts -Z end UP!
+            mesh.receiveShadow = true;
+            levelGroup.add(mesh);
+
+            trackColliders.push({
+              type: 'ramp',
+              x: seg.x,
+              yStart: seg.y,
+              yEnd: seg.slopeEndY,
+              z: seg.z,
+              w: seg.w,
+              l: seg.l,
+              rotY: 0,
+              rails: false
+            });
+          } else {
+            let mat;
+            if (seg.type === 'finish') {
+              const fTex = checkerTex.clone();
+              fTex.needsUpdate = true;
+              fTex.repeat.set(2, 2);
+              mat = new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.35, metalness: 0.15 });
+            } else {
+              const srcTex = seg.type === 'beam' ? beamTex : wideTex;
+              const t = srcTex.clone();
+              t.needsUpdate = true;
+              t.repeat.set(1, Math.max(1, Math.round(seg.l / 6)));
+              mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, metalness: 0.1 });
+            }
+
+            const group = new THREE.Group();
+            group.position.set(seg.x, seg.y, seg.z);
+            group.rotation.y = rotY;
+
+            mat.polygonOffset = true;
+            mat.polygonOffsetFactor = (segIdx % 5) * 0.5;
+            mat.polygonOffsetUnits = 1;
+            mesh = new THREE.Mesh(new THREE.BoxGeometry(seg.w, thickness, seg.l), mat);
+            mesh.position.y = -thickness * 0.5 - zFightOffset;
+            mesh.receiveShadow = true;
+            group.add(mesh);
+
+            if (seg.rails) {
+              const railGeo = new THREE.BoxGeometry(0.28, 0.45, seg.l);
+              const leftRail = new THREE.Mesh(railGeo, railMat);
+              leftRail.position.set(-seg.w * 0.5 + 0.14, 0.22, 0);
+              leftRail.castShadow = true;
+              group.add(leftRail);
+
+              const rightRail = new THREE.Mesh(railGeo, railMat);
+              rightRail.position.set(seg.w * 0.5 - 0.14, 0.22, 0);
+              rightRail.castShadow = true;
+              group.add(rightRail);
+            }
+
+            if (seg.type === 'finish') {
+              // Finish Archway
+              const postMat = new THREE.MeshStandardMaterial({ color: 0xff4757, roughness: 0.3, metalness: 0.4 });
+              const bannerMat = new THREE.MeshStandardMaterial({ map: checkerTex, roughness: 0.3 });
+              const postGeo = new THREE.CylinderGeometry(0.22, 0.22, 4.6, 12);
+              const lp = new THREE.Mesh(postGeo, postMat);
+              lp.position.set(-seg.w * 0.44, 2.3, 2);
+              lp.castShadow = true;
+              group.add(lp);
+              const rp = new THREE.Mesh(postGeo, postMat);
+              rp.position.set(seg.w * 0.44, 2.3, 2);
+              rp.castShadow = true;
+              group.add(rp);
+              const topBar = new THREE.Mesh(new THREE.BoxGeometry(seg.w * 0.94, 0.85, 0.4), bannerMat);
+              topBar.position.set(0, 4.3, 2);
+              topBar.castShadow = true;
+              group.add(topBar);
+            }
+
+            levelGroup.add(group);
+
+            trackColliders.push({
+              type: seg.type,
+              x: seg.x,
+              y: seg.y,
+              z: seg.z,
+              w: seg.w,
+              l: seg.l,
+              rotY,
+              rails: !!seg.rails
+            });
+          }
+        });
+
+        // Build Checkpoints
+        lv.checkpoints.forEach((cp) => {
+          const padMat = new THREE.MeshStandardMaterial({
+            color: 0x70a1ff,
+            emissive: 0x1e90ff,
+            emissiveIntensity: 0.35,
+            roughness: 0.3
+          });
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(cp.w * 0.9, 0.12, 1.8), padMat);
+          pad.position.set(cp.x, cp.y + 0.06, cp.z);
+          pad.receiveShadow = true;
+          levelGroup.add(pad);
+
+          const postGeo = new THREE.CylinderGeometry(0.16, 0.2, 3.2, 10);
+          const lp = new THREE.Mesh(postGeo, padMat);
+          lp.position.set(cp.x - cp.w * 0.46, cp.y + 1.6, cp.z);
+          lp.castShadow = true;
+          levelGroup.add(lp);
+
+          const rp = new THREE.Mesh(postGeo, padMat);
+          rp.position.set(cp.x + cp.w * 0.46, cp.y + 1.6, cp.z);
+          rp.castShadow = true;
+          levelGroup.add(rp);
+
+          checkpoints.push({
+            x: cp.x,
+            y: cp.y,
+            z: cp.z,
+            w: cp.w,
+            activated: false,
+            mat: padMat
+          });
+        });
+
+        // Build Moving Blocks
+        const moverMat = new THREE.MeshStandardMaterial({
+          color: 0xff4757,
+          roughness: 0.25,
+          metalness: 0.35
+        });
+        lv.movers.forEach((m) => {
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(m.w, m.h, m.d), moverMat);
+          mesh.position.set(m.x, m.y, m.z);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          levelGroup.add(mesh);
+          movers.push({
+            ...m,
+            baseX: m.x,
+            curX: m.x,
+            velX: 0,
+            mesh
+          });
+        });
+
+        // Build Rotating Sweepers
+        const hubMat = new THREE.MeshStandardMaterial({ color: 0x2f3542, metalness: 0.6, roughness: 0.3 });
+        const barMat = new THREE.MeshStandardMaterial({ color: 0xffa502, metalness: 0.35, roughness: 0.25 });
+        lv.sweepers.forEach((s) => {
+          const group = new THREE.Group();
+          group.position.set(s.x, s.y, s.z);
+
+          const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 1.3, 14), hubMat);
+          hub.castShadow = true;
+          group.add(hub);
+
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(s.length, 0.45, 0.45), barMat);
+          bar.castShadow = true;
+          group.add(bar);
+
+          levelGroup.add(group);
+          sweepers.push({
+            ...s,
+            angle: 0,
+            group
+          });
+        });
+
+        // Build Knockable Wooden Crates
+        const crateMat = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.65 });
+        const crateGeo = new THREE.BoxGeometry(0.95, 0.95, 0.95);
+        lv.crates.forEach((c) => {
+          const mesh = new THREE.Mesh(crateGeo, crateMat);
+          mesh.position.set(c.x, c.y, c.z);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          levelGroup.add(mesh);
+          dynamicProps.push({
+            kind: 'crate',
+            mesh,
+            pos: new THREE.Vector3(c.x, c.y, c.z),
+            vel: new THREE.Vector3(),
+            angVel: new THREE.Vector3(),
+            radius: 0.55,
+            hit: false
+          });
+        });
+
+        // Build Knockable Bowling Pins
+        lv.pins.forEach((p) => {
+          const mesh = buildPinMesh();
+          mesh.position.set(p.x, p.y, p.z);
+          levelGroup.add(mesh);
+          dynamicProps.push({
+            kind: 'pin',
+            mesh,
+            pos: new THREE.Vector3(p.x, p.y, p.z),
+            vel: new THREE.Vector3(),
+            angVel: new THREE.Vector3(),
+            radius: 0.35,
+            hit: false
+          });
+        });
+
+        // Build Coins
+        const coinGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.12, 18);
+        coinGeo.rotateZ(Math.PI / 2);
+        const coinMat = new THREE.MeshStandardMaterial({
+          color: 0xffd32a,
+          emissive: 0xff9f1a,
+          emissiveIntensity: 0.25,
+          metalness: 0.75,
+          roughness: 0.2
+        });
+        lv.coins.forEach((c) => {
+          const mesh = new THREE.Mesh(coinGeo, coinMat);
+          mesh.position.set(c.x, c.y, c.z);
+          levelGroup.add(mesh);
+          coins.push({
+            mesh,
+            baseY: c.y,
+            pos: new THREE.Vector3(c.x, c.y, c.z),
+            collected: false
+          });
+        });
+
+        // Decor
+        buildDecorClouds(lv);
+
+        // Reset spawn & checkpoint
+        state.checkpoint.set(0, BALL_RADIUS + 0.15, 0);
+        respawnBall();
+        updateHUD();
+      }
+
+      function respawnBall() {
+        state.ballPos.copy(state.checkpoint);
+        state.ballVel.set(0, 0, 0);
+        ballMesh.position.copy(state.ballPos);
+        ballMesh.quaternion.identity();
+        state.grounded = true;
+        state.onRampLastFrame = false;
+
+        // Snap camera behind ball
+        camera.position.set(state.ballPos.x, state.ballPos.y + 4.8, state.ballPos.z + 8.6);
+        camera.lookAt(state.ballPos.x, state.ballPos.y + 0.6, state.ballPos.z - 4);
+      }
+
+      // ============================================================
+      // 6. INPUT HANDLING (Mobile Touch Swipe + Desktop WASD/Arrows)
+      // ============================================================
+      const keys = {};
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+          e.preventDefault();
+        }
+        if (k === 'r' && state.mode === 'playing') {
+          respawnBall();
+          showToast('已回到最近檢查點');
+        }
+        if (k === 'p' || k === 'escape') {
+          if (state.mode === 'playing') openPause();
+          else if (state.mode === 'paused') closePause();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      // Touch controls (single-finger swipe / drag)
+      const touchRing = document.getElementById('touch-ring');
+      const touchKnob = document.getElementById('touch-knob');
+      const touchInput = {
+        active: false,
+        id: null,
+        startX: 0,
+        startY: 0,
+        lastX: 0,
+        lastY: 0,
+        steer: 0,    // -1 to +1
+        throttle: 0, // -1 (brake) to +1 (accelerate)
+        flickBoost: 0
+      };
+
+      const canvasEl = renderer.domElement;
+
+      canvasEl.addEventListener('touchstart', (e) => {
+        if (state.mode !== 'playing') return;
+        e.preventDefault();
+        sfx.unlock();
+        if (touchInput.active) return;
+        const t = e.changedTouches[0];
+        touchInput.active = true;
+        touchInput.id = t.identifier;
+        touchInput.startX = t.clientX;
+        touchInput.startY = t.clientY;
+        touchInput.lastX = t.clientX;
+        touchInput.lastY = t.clientY;
+        touchInput.steer = 0;
+        touchInput.throttle = 0;
+
+        touchRing.style.display = 'block';
+        touchRing.style.left = `${t.clientX}px`;
+        touchRing.style.top = `${t.clientY}px`;
+        touchKnob.style.transform = 'translate(-50%, -50%)';
+      }, { passive: false });
+
+      canvasEl.addEventListener('touchmove', (e) => {
+        if (!touchInput.active || state.mode !== 'playing') return;
+        e.preventDefault();
+        let t = null;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === touchInput.id) {
+            t = e.changedTouches[i];
+            break;
+          }
+        }
+        if (!t) return;
+
+        const dx = t.clientX - touchInput.startX;
+        const dy = t.clientY - touchInput.startY;
+        const stepDy = t.clientY - touchInput.lastY;
+        touchInput.lastX = t.clientX;
+        touchInput.lastY = t.clientY;
+
+        // Gentle flick up adds a subtle forward nudge without sudden surges
+        if (stepDy < -8) {
+          touchInput.flickBoost = Math.min(touchInput.flickBoost + (-stepDy) * 0.018, 0.5);
+        }
+
+        const maxRadiusX = 46;
+        const maxRadiusY = 64;
+        const clampedX = Math.max(-maxRadiusX, Math.min(maxRadiusX, dx));
+        const clampedY = Math.max(-maxRadiusY, Math.min(maxRadiusY, dy));
+
+        const rawSteer = clampedX / maxRadiusX;
+        const rawThrottle = -clampedY / maxRadiusY;
+        // Crisp linear response on steering with tiny deadzone; smooth curve on throttle
+        touchInput.steer = Math.abs(rawSteer) < 0.04 ? 0 : rawSteer;
+        touchInput.throttle = Math.abs(rawThrottle) < 0.07 ? 0 : Math.sign(rawThrottle) * Math.pow(Math.abs(rawThrottle), 1.12);
+
+        // Softly re-center anchor if dragged very far so continuous swiping feels effortless
+        if (Math.abs(dx) > maxRadiusX * 1.45) {
+          touchInput.startX = t.clientX - Math.sign(dx) * maxRadiusX * 1.1;
+          touchRing.style.left = `${touchInput.startX}px`;
+        }
+        if (Math.abs(dy) > maxRadiusY * 1.45) {
+          touchInput.startY = t.clientY - Math.sign(dy) * maxRadiusY * 1.1;
+          touchRing.style.top = `${touchInput.startY}px`;
+        }
+
+        touchKnob.style.transform = `translate(calc(-50% + ${clampedX * 0.58}px), calc(-50% + ${clampedY * 0.58}px))`;
+      }, { passive: false });
+
+      function endTouch(e) {
+        if (!touchInput.active) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === touchInput.id) {
+            touchInput.active = false;
+            touchInput.id = null;
+            touchInput.steer = 0;
+            touchInput.throttle = 0;
+            touchRing.style.display = 'none';
+            break;
+          }
+        }
+      }
+
+      canvasEl.addEventListener('touchend', endTouch, { passive: false });
+      canvasEl.addEventListener('touchcancel', endTouch, { passive: false });
+
+      // ============================================================
+      // 7. PHYSICS & COLLISION ENGINE
+      // ============================================================
+      const FIXED_DT = 1 / 60;
+      const GRAVITY = -26;
+      const MAX_FORWARD_SPEED = 20;
+      const MAX_REVERSE_SPEED = 6.0;
+      const MAX_LATERAL_SPEED = 11.5;
+
+      const tmpUp = new THREE.Vector3(0, 1, 0);
+      const tmpAxis = new THREE.Vector3();
+      const tmpQuat = new THREE.Quaternion();
+
+      function stepPhysics(dt) {
+        state.simTime += dt;
+        state.elapsed += dt;
+
+        // 1. Gather Combined Input (Keyboard + Touch)
+        let inputForward = 0;
+        let inputSteer = 0;
+
+        if (keys['w'] || keys['arrowup']) inputForward += 1;
+        if (keys['s'] || keys['arrowdown']) inputForward -= 1;
+        if (keys['a'] || keys['arrowleft']) inputSteer -= 1;
+        if (keys['d'] || keys['arrowright']) inputSteer += 1;
+
+        if (touchInput.active) {
+          inputForward += touchInput.throttle;
+          inputSteer += touchInput.steer;
+        }
+        if (touchInput.flickBoost > 0.01) {
+          inputForward += touchInput.flickBoost;
+          touchInput.flickBoost = Math.max(0, touchInput.flickBoost - dt * 4.5);
+        }
+
+        inputForward = Math.max(-1, Math.min(1, inputForward));
+        inputSteer = Math.max(-1, Math.min(1, inputSteer));
+
+        // 2. Apply Acceleration, Rolling Inertia & Friction (tuned for smooth speed & crisp steering)
+        const controlFactor = state.grounded ? 1.0 : 0.55;
+        const accelForward = 14.5 * controlFactor;
+        const accelSteer = 26.0 * controlFactor;
+
+        if (inputForward > 0) {
+          state.ballVel.z -= inputForward * accelForward * dt;
+        } else if (inputForward < 0) {
+          // Progressive, controllable braking when moving forward
+          const brakeMult = state.ballVel.z < -0.5 ? 1.15 : 0.65;
+          state.ballVel.z -= inputForward * accelForward * brakeMult * dt;
+        }
+
+        // Responsive counter-steering so changing lateral direction feels crisp
+        const isCounterSteer = inputSteer * state.ballVel.x < -0.1;
+        const steerMult = isCounterSteer ? 1.9 : 1.0;
+        state.ballVel.x += inputSteer * accelSteer * steerMult * dt;
+
+        // Ground friction & air drag
+        if (state.grounded) {
+          const frictionZ = Math.abs(inputForward) < 0.05 ? 0.988 : 0.994;
+          const frictionX = Math.abs(inputSteer) < 0.05 ? 0.84 : 0.94;
+          state.ballVel.z *= frictionZ;
+          state.ballVel.x *= frictionX;
+        } else {
+          state.ballVel.x *= 0.985;
+          state.ballVel.z *= 0.996;
+        }
+
+        // Clamp speeds
+        state.ballVel.z = Math.max(-MAX_FORWARD_SPEED, Math.min(MAX_REVERSE_SPEED, state.ballVel.z));
+        state.ballVel.x = Math.max(-MAX_LATERAL_SPEED, Math.min(MAX_LATERAL_SPEED, state.ballVel.x));
+
+        // Gravity
+        state.ballVel.y += GRAVITY * dt;
+
+        // Integrate position
+        const prevY = state.ballPos.y;
+        state.ballPos.x += state.ballVel.x * dt;
+        state.ballPos.y += state.ballVel.y * dt;
+        state.ballPos.z += state.ballVel.z * dt;
+
+        // 3. Track Segment Collisions (Wide, Beam, Curved, Ramp, Finish)
+        let landed = false;
+        let onRampNow = false;
+        let lowestTrackY = 0;
+
+        for (let i = 0; i < trackColliders.length; i++) {
+          const seg = trackColliders[i];
+          if (seg.y !== undefined && seg.y < lowestTrackY) lowestTrackY = seg.y;
+
+          // Correct Three.js right-handed Y-rotation inverse (world -> local)
+          // Three.js rotation.y = a maps local (lx, lz) -> world (lx*cos + lz*sin, -lx*sin + lz*cos)
+          const dx = state.ballPos.x - seg.x;
+          const dz = state.ballPos.z - seg.z;
+          const cos = Math.cos(seg.rotY);
+          const sin = Math.sin(seg.rotY);
+          const localX = dx * cos - dz * sin;
+          const localZ = dx * sin + dz * cos;
+
+          const halfW = seg.w * 0.5;
+          const halfL = seg.l * 0.5;
+
+          // Closest point on the segment's top rectangle in local space
+          const clampedX = Math.max(-halfW, Math.min(localX, halfW));
+          const clampedZ = Math.max(-halfL, Math.min(localZ, halfL));
+          const overX = localX - clampedX;
+          const overZ = localZ - clampedZ;
+          const edgeDistSq = overX * overX + overZ * overZ;
+
+          if (edgeDistSq < BALL_RADIUS * BALL_RADIUS) {
+            let surfaceY = seg.y;
+            let slopeRatio = 0;
+
+            if (seg.type === 'ramp') {
+              const t = Math.max(0, Math.min(1, (halfL - clampedZ) / seg.l));
+              surfaceY = seg.yStart + (seg.yEnd - seg.yStart) * t;
+              slopeRatio = (seg.yEnd - seg.yStart) / seg.l;
+            }
+
+            // Inside the track: full height R above surface; past the edge: smooth circular roll-off
+            const supportY = surfaceY + Math.sqrt(Math.max(0, BALL_RADIUS * BALL_RADIUS - edgeDistSq));
+            const prevBottom = prevY - BALL_RADIUS;
+
+            // Only collide with top surface if ball was above or just grazing the top (no snapping back from underneath)
+            if (state.ballPos.y <= supportY + 0.06 && prevBottom >= surfaceY - 0.38) {
+              if (edgeDistSq < 0.0001) {
+                // Firmly on track surface
+                state.ballPos.y = supportY;
+                if (state.ballVel.y < -6.5) {
+                  state.ballVel.y = -state.ballVel.y * 0.22;
+                } else {
+                  state.ballVel.y = 0;
+                }
+                landed = true;
+
+                if (seg.type === 'ramp') {
+                  onRampNow = true;
+                  if (state.ballVel.z < -2) {
+                    state.ballVel.y = Math.max(state.ballVel.y, (-state.ballVel.z) * slopeRatio * 1.24);
+                  }
+                }
+              } else {
+                // Rolling over the edge: compute true 3D sphere-to-edge normal so ball tips off naturally
+                const dyEdge = state.ballPos.y - surfaceY;
+                const d3 = Math.sqrt(edgeDistSq + dyEdge * dyEdge);
+                if (d3 < BALL_RADIUS && d3 > 0.0001) {
+                  const lnx = overX / d3;
+                  const ny = dyEdge / d3;
+                  const lnz = overZ / d3;
+                  const overlap = BALL_RADIUS - d3;
+
+                  // Local normal -> world normal
+                  const wnx = lnx * cos + lnz * sin;
+                  const wnz = -lnx * sin + lnz * cos;
+
+                  state.ballPos.x += wnx * overlap;
+                  state.ballPos.y += ny * overlap;
+                  state.ballPos.z += wnz * overlap;
+
+                  const vn = state.ballVel.x * wnx + state.ballVel.y * ny + state.ballVel.z * wnz;
+                  if (vn < 0) {
+                    state.ballVel.x -= vn * wnx;
+                    state.ballVel.y -= vn * ny;
+                    state.ballVel.z -= vn * wnz;
+                  }
+                  // Natural outward tipping impulse when mostly off the edge
+                  if (ny < 0.85) {
+                    state.ballVel.x += wnx * 4.5 * dt;
+                    state.ballVel.z += wnz * 4.5 * dt;
+                  } else {
+                    landed = true;
+                  }
+                }
+              }
+
+              // Side rails collision if present
+              if (seg.rails) {
+                const railLimit = halfW - 0.28 - BALL_RADIUS;
+                if (localX < -railLimit) {
+                  const push = -railLimit - localX;
+                  state.ballPos.x += push * cos;
+                  state.ballPos.z -= push * sin;
+                  const vxLocal = state.ballVel.x * cos - state.ballVel.z * sin;
+                  if (vxLocal < 0) {
+                    state.ballVel.x -= vxLocal * 1.55 * cos;
+                    state.ballVel.z += vxLocal * 1.55 * sin;
+                    sfx.bump();
+                  }
+                } else if (localX > railLimit) {
+                  const push = railLimit - localX;
+                  state.ballPos.x += push * cos;
+                  state.ballPos.z -= push * sin;
+                  const vxLocal = state.ballVel.x * cos - state.ballVel.z * sin;
+                  if (vxLocal > 0) {
+                    state.ballVel.x -= vxLocal * 1.55 * cos;
+                    state.ballVel.z += vxLocal * 1.55 * sin;
+                    sfx.bump();
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Launch sound when leaving top of ramp into mid-air
+        if (state.onRampLastFrame && !onRampNow && state.ballVel.y > 2.5) {
+          sfx.ramp();
+        }
+        state.grounded = landed;
+        state.onRampLastFrame = onRampNow;
+
+        // 4. Update & Collide Moving Blocks
+        for (let i = 0; i < movers.length; i++) {
+          const m = movers[i];
+          const prevX = m.curX;
+          m.curX = m.baseX + Math.sin(state.simTime * m.speed + m.phase) * m.range;
+          m.velX = (m.curX - prevX) / dt;
+          m.mesh.position.x = m.curX;
+
+          // Sphere-vs-AABB collision
+          const closestX = Math.max(m.curX - m.w * 0.5, Math.min(state.ballPos.x, m.curX + m.w * 0.5));
+          const closestY = Math.max(m.y - m.h * 0.5, Math.min(state.ballPos.y, m.y + m.h * 0.5));
+          const closestZ = Math.max(m.z - m.d * 0.5, Math.min(state.ballPos.z, m.z + m.d * 0.5));
+
+          const dX = state.ballPos.x - closestX;
+          const dY = state.ballPos.y - closestY;
+          const dZ = state.ballPos.z - closestZ;
+          const distSq = dX * dX + dY * dY + dZ * dZ;
+
+          if (distSq < BALL_RADIUS * BALL_RADIUS) {
+            let nx = 0, ny = 0, nz = 1, overlap = BALL_RADIUS;
+            if (distSq > 0.00001) {
+              const dist = Math.sqrt(distSq);
+              nx = dX / dist;
+              ny = dY / dist;
+              nz = dZ / dist;
+              overlap = BALL_RADIUS - dist;
+            } else {
+              // Ball center inside AABB: push out along nearest horizontal axis
+              const penX = m.w * 0.5 - Math.abs(state.ballPos.x - m.curX);
+              const penZ = m.d * 0.5 - Math.abs(state.ballPos.z - m.z);
+              if (penX < penZ) {
+                nx = state.ballPos.x >= m.curX ? 1 : -1;
+                nz = 0;
+                overlap = penX + BALL_RADIUS;
+              } else {
+                nx = 0;
+                nz = state.ballPos.z >= m.z ? 1 : -1;
+                overlap = penZ + BALL_RADIUS;
+              }
+            }
+
+            state.ballPos.x += nx * overlap;
+            state.ballPos.y += ny * overlap;
+            state.ballPos.z += nz * overlap;
+
+            const relVx = state.ballVel.x - m.velX;
+            const dot = relVx * nx + state.ballVel.y * ny + state.ballVel.z * nz;
+            if (dot < 0) {
+              const restitution = 1.45;
+              state.ballVel.x -= restitution * dot * nx;
+              state.ballVel.y -= restitution * dot * ny * 0.5;
+              state.ballVel.z -= restitution * dot * nz;
+              state.ballVel.x += m.velX * 0.6;
+              state.shakeTime = 0.16;
+              sfx.bump();
+              spawnParticles(state.ballPos, 0xff4757, 8, 6);
+            }
+          }
+        }
+
+        // 5. Update & Collide Rotating Sweepers
+        for (let i = 0; i < sweepers.length; i++) {
+          const s = sweepers[i];
+          s.angle += s.speed * dt;
+          s.group.rotation.y = s.angle;
+
+          if (Math.abs(state.ballPos.y - s.y) < BALL_RADIUS + 0.55) {
+            const dx = state.ballPos.x - s.x;
+            const dz = state.ballPos.z - s.z;
+
+            // 5a. Center cylindrical hub collision
+            const hubDistSq = dx * dx + dz * dz;
+            const hubMin = BALL_RADIUS + 0.50;
+            if (hubDistSq < hubMin * hubMin && hubDistSq > 0.00001) {
+              const hDist = Math.sqrt(hubDistSq);
+              const hnx = dx / hDist;
+              const hnz = dz / hDist;
+              const hOver = hubMin - hDist;
+              state.ballPos.x += hnx * hOver;
+              state.ballPos.z += hnz * hOver;
+              const vn = state.ballVel.x * hnx + state.ballVel.z * hnz;
+              if (vn < 0) {
+                state.ballVel.x -= 1.45 * vn * hnx;
+                state.ballVel.z -= 1.45 * vn * hnz;
+                state.shakeTime = 0.14;
+                sfx.bump();
+              }
+            }
+
+            // 5b. Rotating bar collision (correct Three.js Y-rotation inverse)
+            const cos = Math.cos(s.angle);
+            const sin = Math.sin(s.angle);
+            const lx = dx * cos - dz * sin;
+            const lz = dx * sin + dz * cos;
+
+            const halfLen = s.length * 0.5;
+            const halfThick = 0.24;
+            const cx = Math.max(-halfLen, Math.min(lx, halfLen));
+            const cz = Math.max(-halfThick, Math.min(lz, halfThick));
+            const rx = lx - cx;
+            const rz = lz - cz;
+            const dSq = rx * rx + rz * rz;
+
+            if (dSq < BALL_RADIUS * BALL_RADIUS) {
+              let lnx = 0, lnz = 1, overlap = BALL_RADIUS;
+              if (dSq > 0.00001) {
+                const dist = Math.sqrt(dSq);
+                lnx = rx / dist;
+                lnz = rz / dist;
+                overlap = BALL_RADIUS - dist;
+              } else {
+                lnx = 0;
+                lnz = lz >= 0 ? 1 : -1;
+                overlap = (halfThick - Math.abs(lz)) + BALL_RADIUS;
+              }
+
+              // Rotate local normal back to world space
+              const wnx = lnx * cos + lnz * sin;
+              const wnz = -lnx * sin + lnz * cos;
+
+              state.ballPos.x += wnx * overlap;
+              state.ballPos.z += wnz * overlap;
+
+              const tangSpeed = s.speed * Math.hypot(dx, dz);
+              state.ballVel.x = wnx * (7.0 + Math.abs(tangSpeed) * 0.65);
+              state.ballVel.z = wnz * (7.0 + Math.abs(tangSpeed) * 0.65);
+              state.ballVel.y = Math.max(state.ballVel.y, 2.4);
+              state.shakeTime = 0.18;
+              sfx.bump();
+              spawnParticles(state.ballPos, 0xffa502, 10, 7);
+            }
+          }
+        }
+
+        // 6. Knockable Props (Bowling Pins & Crates)
+        for (let i = 0; i < dynamicProps.length; i++) {
+          const p = dynamicProps[i];
+          if (!p.hit) {
+            const dx = p.pos.x - state.ballPos.x;
+            const centerY = p.kind === 'pin' ? (p.pos.y + 0.5) : p.pos.y;
+            const dy = centerY - state.ballPos.y;
+            const dz = p.pos.z - state.ballPos.z;
+            const minD = BALL_RADIUS + p.radius;
+            if (dx * dx + dy * dy + dz * dz < minD * minD) {
+              p.hit = true;
+              const len = Math.hypot(dx, dz) || 1;
+              const ballSpeed = Math.hypot(state.ballVel.x, state.ballVel.z);
+              const impulse = Math.max(8, ballSpeed * 1.15);
+              p.vel.set(
+                (dx / len) * impulse + state.ballVel.x * 0.6 + (Math.random() - 0.5) * 3,
+                4.5 + Math.random() * 4.5,
+                (dz / len) * impulse + state.ballVel.z * 0.6
+              );
+              p.angVel.set(
+                (Math.random() - 0.5) * 14,
+                (Math.random() - 0.5) * 10,
+                (Math.random() - 0.5) * 14
+              );
+              // Slight realistic slowdown on ball
+              state.ballVel.x *= 0.94;
+              state.ballVel.z *= 0.94;
+              state.score += 5;
+              state.levelScore += 5;
+              sfx.propHit();
+              spawnParticles(p.pos, p.kind === 'pin' ? 0xffffff : 0xe19b50, 7, 6);
+              updateHUD(true);
+            }
+          } else {
+            p.vel.y += GRAVITY * 0.8 * dt;
+            p.pos.addScaledVector(p.vel, dt);
+            p.mesh.position.copy(p.pos);
+            p.mesh.rotation.x += p.angVel.x * dt;
+            p.mesh.rotation.y += p.angVel.y * dt;
+            p.mesh.rotation.z += p.angVel.z * dt;
+          }
+        }
+
+        // 7. Coins Collection
+        for (let i = 0; i < coins.length; i++) {
+          const c = coins[i];
+          if (c.collected) continue;
+          c.mesh.rotation.y += dt * 3.0;
+          c.mesh.position.y = c.baseY + Math.sin(state.simTime * 4 + i) * 0.14;
+
+          const dx = state.ballPos.x - c.pos.x;
+          const dy = state.ballPos.y - c.mesh.position.y;
+          const dz = state.ballPos.z - c.pos.z;
+          if (dx * dx + dy * dy + dz * dz < (BALL_RADIUS + 0.55) ** 2) {
+            c.collected = true;
+            c.mesh.visible = false;
+            state.score += 10;
+            state.levelScore += 10;
+            sfx.coin();
+            spawnParticles(c.mesh.position, 0xffd32a, 10, 6);
+            updateHUD(true);
+          }
+        }
+
+        // 8. Checkpoints Activation
+        for (let i = 0; i < checkpoints.length; i++) {
+          const cp = checkpoints[i];
+          if (cp.activated) continue;
+          if (
+            Math.abs(state.ballPos.x - cp.x) < cp.w * 0.55 &&
+            Math.abs(state.ballPos.z - cp.z) < 1.5 &&
+            Math.abs(state.ballPos.y - cp.y) < 2.2
+          ) {
+            cp.activated = true;
+            cp.mat.color.setHex(0x2ed573);
+            cp.mat.emissive.setHex(0x2ed573);
+            cp.mat.emissiveIntensity = 0.65;
+            state.checkpoint.set(cp.x, cp.y + BALL_RADIUS + 0.25, cp.z);
+            sfx.checkpoint();
+            spawnParticles(new THREE.Vector3(cp.x, cp.y + 1.2, cp.z), 0x2ed573, 18, 8);
+            showToast('檢查點已啟用！');
+          }
+        }
+
+        // 9. Realistic 3D Ball Rolling Rotation (Quaternion)
+        const moveX = state.ballVel.x * dt;
+        const moveZ = state.ballVel.z * dt;
+        const moveDist = Math.hypot(moveX, moveZ);
+        if (moveDist > 0.0001) {
+          // Rotation axis = up × moveDir = (moveZ, 0, -moveX)
+          tmpAxis.set(moveZ, 0, -moveX).normalize();
+          const angle = moveDist / BALL_RADIUS;
+          tmpQuat.setFromAxisAngle(tmpAxis, angle);
+          ballMesh.quaternion.premultiply(tmpQuat);
+        }
+        ballMesh.position.copy(state.ballPos);
+
+        // 10. Check Finish Line
+        if (state.ballPos.z <= finishZ && state.ballPos.y > lowestTrackY - 3) {
+          triggerLevelClear();
+          return;
+        }
+
+        // 11. Check Fall Off
+        if (state.ballPos.y < lowestTrackY - 9.5) {
+          triggerFall();
+        }
+      }
+
+      // ============================================================
+      // 8. CAMERA, PARTICLES & RENDERING LOOP
+      // ============================================================
+      const camTargetPos = new THREE.Vector3();
+      const camLookAt = new THREE.Vector3();
+
+      function getBaseFOV() {
+        const aspect = window.innerWidth / window.innerHeight;
+        // Slightly wider vertical FOV on portrait mobile screens so track edges are visible
+        return aspect < 0.85 ? 74 : (aspect < 1.1 ? 66 : 60);
+      }
+
+      function updateCamera(dt) {
+        const speed = Math.hypot(state.ballVel.x, state.ballVel.z);
+        const speedNorm = Math.min(1, speed / MAX_FORWARD_SPEED);
+
+        // Dynamic FOV based on speed (avoid redundant matrix rebuilds)
+        const targetFOV = getBaseFOV() + speedNorm * 12;
+        if (Math.abs(targetFOV - camera.fov) > 0.05) {
+          camera.fov += (targetFOV - camera.fov) * Math.min(1, dt * 6);
+          camera.updateProjectionMatrix();
+        }
+
+        // Smooth 3rd-person follow
+        const aspect = window.innerWidth / window.innerHeight;
+        const distBack = aspect < 0.85 ? 9.8 : 8.2;
+        const heightUp = aspect < 0.85 ? 5.6 : 4.6;
+
+        camTargetPos.set(
+          state.ballPos.x * 0.92 + state.ballVel.x * 0.08,
+          Math.max(state.ballPos.y + heightUp, -2),
+          state.ballPos.z + distBack + speedNorm * 1.1
+        );
+
+        camera.position.lerp(camTargetPos, Math.min(1, dt * 7.5));
+
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+          camera.position.x += (Math.random() - 0.5) * 0.35;
+          camera.position.y += (Math.random() - 0.5) * 0.28;
+        }
+
+        camLookAt.set(
+          state.ballPos.x,
+          state.ballPos.y + 0.55,
+          state.ballPos.z - 4.5
+        );
+        camera.lookAt(camLookAt);
+
+        // Move sky dome & directional shadow frustum with ball
+        skyDome.position.copy(state.ballPos);
+        dirLight.position.set(state.ballPos.x + 18, state.ballPos.y + 34, state.ballPos.z + 18);
+        dirLight.target.position.copy(state.ballPos);
+      }
+
+      function updateParticles(dt) {
+        for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
+          const p = particlePool[i];
+          if (!p.active) continue;
+          p.life -= dt;
+          if (p.life <= 0) {
+            p.active = false;
+            p.mesh.visible = false;
+            continue;
+          }
+          p.vy += GRAVITY * 0.7 * dt;
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y += p.vy * dt;
+          p.mesh.position.z += p.vz * dt;
+          p.mesh.rotation.x += 6 * dt;
+          p.mesh.rotation.y += 6 * dt;
+          const s = Math.max(0.01, p.life / p.maxLife);
+          p.mesh.scale.setScalar(s);
+        }
+      }
+
+      // ============================================================
+      // 9. UI & GAME FLOW MANAGEMENT
+      // ============================================================
+      const hudEl = document.getElementById('hud');
+      const hudLevel = document.getElementById('hud-level');
+      const hudScore = document.getElementById('hud-score');
+      const hudLives = document.getElementById('hud-lives');
+      const progressBar = document.getElementById('progress-bar');
+      const speedBadge = document.getElementById('speed-badge');
+      const toastEl = document.getElementById('toast');
+
+      const modalStart = document.getElementById('modal-start');
+      const modalPause = document.getElementById('modal-pause');
+      const modalFall = document.getElementById('modal-fall');
+      const modalGameOver = document.getElementById('modal-gameover');
+      const modalClear = document.getElementById('modal-clear');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+      }
+
+      function hideAllModals() {
+        modalStart.classList.add('hidden');
+        modalPause.classList.add('hidden');
+        modalFall.classList.add('hidden');
+        modalGameOver.classList.add('hidden');
+        modalClear.classList.add('hidden');
+      }
+
+      function getProgressPct() {
+        const total = Math.abs(finishZ - startZ) || 1;
+        const covered = Math.max(0, startZ - state.ballPos.z);
+        return Math.min(100, Math.max(0, Math.round((covered / total) * 100)));
+      }
+
+      function updateHUD(popCoin = false) {
+        hudLevel.textContent = `關卡 ${state.levelIdx + 1} / ${LEVELS.length}`;
+        hudScore.textContent = `🪙 ${state.score}`;
+        if (popCoin) {
+          hudScore.classList.remove('pop');
+          void hudScore.offsetWidth;
+          hudScore.classList.add('pop');
+        }
+        const hearts = '❤️'.repeat(Math.max(0, state.lives)) + '🖤'.repeat(Math.max(0, 3 - state.lives));
+        hudLives.textContent = hearts;
+        progressBar.style.width = `${getProgressPct()}%`;
+      }
+
+      function startGame(levelIdx) {
+        sfx.unlock();
+        hideAllModals();
+        hudEl.classList.remove('hidden');
+        speedBadge.style.display = 'block';
+        state.score = 0;
+        loadLevel(levelIdx, false);
+        state.mode = 'playing';
+      }
+
+      function openPause() {
+        state.mode = 'paused';
+        touchInput.active = false;
+        touchRing.style.display = 'none';
+        document.getElementById('pause-subtitle').textContent = `目前位於第 ${state.levelIdx + 1} 關：${LEVELS[state.levelIdx].name}`;
+        modalPause.classList.remove('hidden');
+      }
+
+      function closePause() {
+        modalPause.classList.add('hidden');
+        state.mode = 'playing';
+      }
+
+      function triggerFall() {
+        sfx.fall();
+        state.lives = Math.max(0, state.lives - 1);
+        touchInput.active = false;
+        touchRing.style.display = 'none';
+        updateHUD();
+
+        if (state.lives > 0) {
+          state.mode = 'fall';
+          document.getElementById('fall-desc').textContent = `你還剩下 ${state.lives} 條生命，可以從最近的檢查點復活繼續衝刺！`;
+          modalFall.classList.remove('hidden');
+        } else {
+          state.mode = 'gameover';
+          document.getElementById('go-level').textContent = `${state.levelIdx + 1}`;
+          document.getElementById('go-score').textContent = `${state.score}`;
+          document.getElementById('go-progress').textContent = `${getProgressPct()}%`;
+          modalGameOver.classList.remove('hidden');
+        }
+      }
+
+      function triggerLevelClear() {
+        state.mode = 'clear';
+        sfx.clear();
+        touchInput.active = false;
+        touchRing.style.display = 'none';
+        spawnParticles(state.ballPos, 0xffd32a, 24, 10);
+        spawnParticles(state.ballPos, 0x2ed573, 20, 10);
+
+        const stars = state.lives === 3 ? '⭐⭐⭐' : (state.lives === 2 ? '⭐⭐☆' : '⭐☆☆');
+        document.getElementById('clear-stars').textContent = stars;
+        document.getElementById('clear-score').textContent = `${state.levelScore}`;
+        document.getElementById('clear-time').textContent = `${state.elapsed.toFixed(1)}s`;
+        document.getElementById('clear-lives').textContent = `${state.lives}`;
+
+        const nextBtn = document.getElementById('btn-next-level');
+        if (state.levelIdx < LEVELS.length - 1) {
+          document.getElementById('clear-title').textContent = `第 ${state.levelIdx + 1} 關完成！`;
+          document.getElementById('clear-desc').textContent = `準備好挑戰第 ${state.levelIdx + 2} 關「${LEVELS[state.levelIdx + 1].name}」了嗎？`;
+          nextBtn.textContent = '進入下一關';
+        } else {
+          document.getElementById('clear-title').textContent = '全關卡制霸！';
+          document.getElementById('clear-desc').textContent = `太厲害了！你以總分 ${state.score} 分征服了所有空中賽道！`;
+          nextBtn.textContent = '從第 1 關重新挑戰';
+        }
+        modalClear.classList.remove('hidden');
+      }
+
+      // Button Listeners
+      let selectedStartLevel = 0;
+      document.querySelectorAll('.level-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.level-chip').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedStartLevel = Number(btn.dataset.level);
+          loadLevel(selectedStartLevel, false);
+        });
+      });
+
+      document.getElementById('btn-start').addEventListener('click', () => startGame(selectedStartLevel));
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        if (state.mode === 'playing') openPause();
+      });
+      document.getElementById('btn-resume').addEventListener('click', closePause);
+      document.getElementById('btn-pause-restart').addEventListener('click', () => {
+        hideAllModals();
+        loadLevel(state.levelIdx, false);
+        state.mode = 'playing';
+      });
+      document.getElementById('btn-pause-menu').addEventListener('click', () => {
+        hideAllModals();
+        hudEl.classList.add('hidden');
+        speedBadge.style.display = 'none';
+        state.mode = 'menu';
+        modalStart.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-respawn').addEventListener('click', () => {
+        hideAllModals();
+        respawnBall();
+        state.mode = 'playing';
+      });
+      document.getElementById('btn-fall-restart').addEventListener('click', () => {
+        hideAllModals();
+        loadLevel(state.levelIdx, false);
+        state.mode = 'playing';
+      });
+
+      document.getElementById('btn-retry').addEventListener('click', () => {
+        hideAllModals();
+        loadLevel(state.levelIdx, false);
+        state.mode = 'playing';
+      });
+      document.getElementById('btn-go-menu').addEventListener('click', () => {
+        hideAllModals();
+        hudEl.classList.add('hidden');
+        speedBadge.style.display = 'none';
+        state.mode = 'menu';
+        modalStart.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-next-level').addEventListener('click', () => {
+        hideAllModals();
+        const nextIdx = (state.levelIdx + 1) % LEVELS.length;
+        if (nextIdx === 0) state.score = 0;
+        loadLevel(nextIdx, false);
+        state.mode = 'playing';
+      });
+      document.getElementById('btn-clear-replay').addEventListener('click', () => {
+        hideAllModals();
+        loadLevel(state.levelIdx, false);
+        state.mode = 'playing';
+      });
+      document.getElementById('btn-clear-menu').addEventListener('click', () => {
+        hideAllModals();
+        hudEl.classList.add('hidden');
+        speedBadge.style.display = 'none';
+        state.mode = 'menu';
+        modalStart.classList.remove('hidden');
+      });
+
+      const muteBtn = document.getElementById('btn-mute');
+      muteBtn.addEventListener('click', () => {
+        sfx.unlock();
+        const muted = sfx.toggleMute();
+        muteBtn.textContent = muted ? '🔇' : '🔊';
+      });
+
+      // Responsive Resize Handler (Portrait & Landscape)
+      function handleResize() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        camera.aspect = w / h;
+        camera.fov = getBaseFOV();
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setSize(w, h);
+      }
+      window.addEventListener('resize', handleResize);
+      window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
+
+      // ============================================================
+      // 10. MAIN LOOP
+      // ============================================================
+      let lastTime = 0;
+      let accumulator = 0;
+      let rafId = null;
+      let lastHudPct = -1;
+      let lastHudKmh = -1;
+
+      function animate(now) {
+        rafId = requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+        lastTime = now;
+
+        if (state.mode === 'playing') {
+          accumulator += dt;
+          while (accumulator >= FIXED_DT) {
+            stepPhysics(FIXED_DT);
+            accumulator -= FIXED_DT;
+            if (state.mode !== 'playing') {
+              accumulator = 0;
+              break;
+            }
+          }
+          updateCamera(dt);
+          const pct = getProgressPct();
+          if (pct !== lastHudPct) {
+            lastHudPct = pct;
+            progressBar.style.width = `${pct}%`;
+          }
+          const kmh = Math.round(Math.hypot(state.ballVel.x, state.ballVel.z) * 3.6);
+          if (kmh !== lastHudKmh) {
+            lastHudKmh = kmh;
+            speedBadge.textContent = `${kmh} km/h`;
+          }
+        } else if (state.mode === 'menu') {
+          // Gentle scenic orbit camera behind the starting line
+          const t = now * 0.00045;
+          camera.position.set(Math.sin(t) * 5.2, 5.2, 8.5 + Math.cos(t) * 1.4);
+          camera.lookAt(0, 0.8, -14);
+          ballMesh.rotation.x -= dt * 0.9;
+        }
+
+        updateParticles(dt);
+        renderer.render(scene, camera);
+      }
+
+      window.onload = () => {
+        loadLevel(0, false);
+        handleResize();
+        lastTime = performance.now();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
