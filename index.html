@@ -600,6 +600,9 @@
       <div class="btn-stack">
         <button class="btn btn-primary" id="btn-start">開始遊戲</button>
       </div>
+      <div style="margin-top:12px;font-size:11px;color:rgba(255,255,255,0.55);">
+        🎵 Music: Clarx - Zig Zag [NCS Release] · <a href="https://ncs.io/zigzag" target="_blank" rel="noopener" style="color:#70a1ff;text-decoration:none;">ncs.io/zigzag</a>
+      </div>
     </div>
   </div>
 
@@ -771,250 +774,100 @@
       const sfx = new SoundFX();
 
       // ============================================================
-      // 1B. 128 BPM E-MINOR FUTURE HOUSE / FUTURE BOUNCE BGM ENGINE
-      //     (Trackmania PF / NCS-inspired procedural synth + beat clock)
+      // 1B. CLARX - ZIG ZAG [NCS RELEASE] BGM + REAL-TIME BEAT ANALYSER
       // ============================================================
-      class FutureHouseBGM {
-        constructor(soundFx) {
+      class NCSMusicPlayer {
+        constructor(soundFx, srcUrl) {
           this.sfx = soundFx;
-          this.bpm = 128;
-          this.stepSec = 60 / this.bpm / 4; // 16th note
+          this.audio = new Audio(srcUrl);
+          this.audio.loop = true;
+          this.audio.preload = 'auto';
+          this.audio.crossOrigin = 'anonymous';
+          this.audio.volume = 0.65;
+          this.sourceNode = null;
+          this.analyser = null;
+          this.gainNode = null;
+          this.freqData = null;
           this.playing = false;
-          this.step = 0;
-          this.nextNoteTime = 0;
-          this.timerId = null;
-          this.masterGain = null;
-          this.noiseBuf = null;
-          this.energy = 0.6; // 0..1 modulated by ball speed
-          this.lastBeatAudioTime = 0;
+          this.ducked = false;
+          this.smoothBass = 0;
+          this.bassAvg = 0.35;
         }
-        initBus() {
+        initGraph() {
           const ctx = this.sfx.ctx;
-          if (!ctx || this.masterGain) return;
-          const comp = ctx.createDynamicsCompressor();
-          comp.threshold.setValueAtTime(-14, ctx.currentTime);
-          comp.knee.setValueAtTime(18, ctx.currentTime);
-          comp.ratio.setValueAtTime(6, ctx.currentTime);
-          comp.attack.setValueAtTime(0.005, ctx.currentTime);
-          comp.release.setValueAtTime(0.14, ctx.currentTime);
+          if (!ctx || this.sourceNode) return;
+          try {
+            this.sourceNode = ctx.createMediaElementSource(this.audio);
+            this.analyser = ctx.createAnalyser();
+            this.analyser.fftSize = 256;
+            this.analyser.smoothingTimeConstant = 0.72;
+            this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
 
-          this.masterGain = ctx.createGain();
-          this.masterGain.gain.setValueAtTime(this.sfx.muted ? 0 : 0.34, ctx.currentTime);
-          this.masterGain.connect(comp);
-          comp.connect(ctx.destination);
+            this.gainNode = ctx.createGain();
+            this.gainNode.gain.setValueAtTime(this.sfx.muted ? 0 : 0.65, ctx.currentTime);
 
-          // Pre-generate crisp white noise buffer for claps & hi-hats
-          const len = Math.floor(ctx.sampleRate * 0.5);
-          this.noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
-          const data = this.noiseBuf.getChannelData(0);
-          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+            this.sourceNode.connect(this.analyser);
+            this.analyser.connect(this.gainNode);
+            this.gainNode.connect(ctx.destination);
+            this.audio.volume = 1.0;
+          } catch (_) {
+            // Fallback to direct HTMLAudioElement volume if WebAudio media source fails
+            this.analyser = null;
+            this.gainNode = null;
+          }
+        }
+        applyGain() {
+          const target = this.sfx.muted ? 0 : (this.ducked ? 0.18 : 0.65);
+          if (this.gainNode && this.sfx.ctx) {
+            this.gainNode.gain.setTargetAtTime(target, this.sfx.ctx.currentTime, 0.08);
+          } else {
+            this.audio.volume = target;
+          }
         }
         start() {
           this.sfx.unlock();
-          if (!this.sfx.ctx) return;
-          this.initBus();
-          if (this.playing) {
-            this.setVolume(this.sfx.muted ? 0 : 0.34);
-            return;
+          this.initGraph();
+          this.ducked = false;
+          this.applyGain();
+          if (this.audio.paused) {
+            this.audio.play().then(() => {
+              this.playing = true;
+            }).catch(() => {});
+          } else {
+            this.playing = true;
           }
-          this.playing = true;
-          this.step = 0;
-          this.nextNoteTime = this.sfx.ctx.currentTime + 0.05;
-          this.lastBeatAudioTime = this.nextNoteTime;
-          this.setVolume(this.sfx.muted ? 0 : 0.34);
-          this.timerId = setInterval(() => this.scheduler(), 32);
         }
         setDuck(ducked) {
-          if (!this.masterGain || !this.sfx.ctx) return;
-          const target = this.sfx.muted ? 0 : (ducked ? 0.12 : 0.34);
-          this.masterGain.gain.setTargetAtTime(target, this.sfx.ctx.currentTime, 0.08);
-        }
-        setVolume(val) {
-          if (!this.masterGain || !this.sfx.ctx) return;
-          this.masterGain.gain.setTargetAtTime(val, this.sfx.ctx.currentTime, 0.05);
+          this.ducked = ducked;
+          this.applyGain();
         }
         syncMute() {
-          if (!this.masterGain || !this.sfx.ctx) return;
-          this.setVolume(this.sfx.muted ? 0 : (state.mode === 'playing' ? 0.34 : 0.12));
+          this.applyGain();
         }
-        setEnergy(speedNorm) {
-          this.energy = 0.45 + Math.max(0, Math.min(1, speedNorm)) * 0.55;
+        setEnergy(_speedNorm) {
+          // Real studio track already has full dynamic energy
         }
         getBeatPulse() {
-          if (!this.playing || !this.sfx.ctx) {
-            // Subtle idle pulse on menu so neon gates still breathe
-            const beatDur = 60 / this.bpm;
-            const phase = (performance.now() * 0.001) % beatDur;
-            return Math.exp(-phase * 6.5);
+          if (this.analyser && this.freqData && !this.audio.paused && !this.sfx.muted) {
+            this.analyser.getByteFrequencyData(this.freqData);
+            // Weight sub-bass & kick drum bins (approx 85Hz - 350Hz)
+            let bass = 0;
+            for (let i = 1; i <= 5; i++) bass += this.freqData[i];
+            bass = (bass / (5 * 255));
+            this.bassAvg = this.bassAvg * 0.96 + bass * 0.04;
+            const punch = Math.max(0, (bass - this.bassAvg * 0.82) * 3.2);
+            const raw = Math.min(1, bass * 0.45 + punch);
+            this.smoothBass = Math.max(raw, this.smoothBass * 0.86);
+            return this.smoothBass;
           }
-          const dt = Math.max(0, this.sfx.ctx.currentTime - this.lastBeatAudioTime);
-          return Math.exp(-dt * 7.5);
-        }
-        scheduler() {
-          if (!this.playing || !this.sfx.ctx) return;
-          const now = this.sfx.ctx.currentTime;
-          while (this.nextNoteTime < now + 0.12) {
-            this.scheduleStep(this.step, this.nextNoteTime);
-            this.nextNoteTime += this.stepSec;
-            this.step = (this.step + 1) % 64;
-          }
-        }
-        scheduleStep(step, t) {
-          const bar = Math.floor(step / 16);
-          const s = step % 16;
-
-          // 1. Four-on-the-floor Punchy Kick
-          if (s % 4 === 0) {
-            this.lastBeatAudioTime = t;
-            this.playKick(t);
-          }
-          // 2. Crisp EDM Clap on beats 2 & 4
-          if (s === 4 || s === 12) {
-            this.playClap(t);
-          }
-          // 3. Off-beat Hi-Hat + 16th groove shimmer
-          if (s % 4 === 2) {
-            this.playHat(t, 0.075, 0.11);
-          } else if (s % 2 === 1) {
-            this.playHat(t, 0.028, 0.045);
-          }
-
-          // 4. Future Bounce Syncopated Pluck Bass (Em -> C -> G -> D/B)
-          const bassRoots = [82.41, 65.41, 98.00, 73.42]; // E2, C2, G2, D2
-          const bouncePattern = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0];
-          if (bouncePattern[s]) {
-            let root = bassRoots[bar];
-            if (bar === 3 && s >= 12) root = 61.74; // B1 turnaround
-            const octBoost = (s === 6 || s === 14) ? 2 : 1;
-            this.playBounceBass(t, root * octBoost, s === 6 || s === 14 ? 0.13 : 0.18);
-          }
-
-          // 5. Bright Future House Lead Hook (E minor: E4=329.6, G4=392, A4=440, B4=493.9, D5=587.3, E5=659.3, F#5=740, G5=784)
-          const melody = [
-            // Bar 0 (Em)
-            659.25, 0, 0, 587.33, 0, 0, 493.88, 0, 659.25, 0, 783.99, 0, 739.99, 0, 659.25, 0,
-            // Bar 1 (C)
-            523.25, 0, 0, 493.88, 0, 0, 392.00, 0, 523.25, 0, 659.25, 0, 587.33, 0, 493.88, 0,
-            // Bar 2 (G)
-            587.33, 0, 0, 659.25, 0, 0, 783.99, 0, 739.99, 0, 659.25, 0, 587.33, 0, 493.88, 0,
-            // Bar 3 (D -> B7)
-            587.33, 0, 587.33, 0, 659.25, 0, 739.99, 0, 493.88, 0, 587.33, 0, 659.25, 0, 739.99, 0
-          ];
-          const note = melody[step];
-          if (note > 0) {
-            this.playLeadPluck(t, note, 0.2);
-          }
-        }
-        playKick(t) {
-          const ctx = this.sfx.ctx;
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(148, t);
-          osc.frequency.exponentialRampToValueAtTime(42, t + 0.085);
-          g.gain.setValueAtTime(0.75, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-          osc.connect(g);
-          g.connect(this.masterGain);
-          osc.start(t);
-          osc.stop(t + 0.23);
-        }
-        playClap(t) {
-          const ctx = this.sfx.ctx;
-          const src = ctx.createBufferSource();
-          src.buffer = this.noiseBuf;
-          const bp = ctx.createBiquadFilter();
-          bp.type = 'bandpass';
-          bp.frequency.setValueAtTime(1450, t);
-          bp.Q.setValueAtTime(1.4, t);
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(0.32, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-          src.connect(bp);
-          bp.connect(g);
-          g.connect(this.masterGain);
-          src.start(t);
-          src.stop(t + 0.15);
-        }
-        playHat(t, dur, vol) {
-          const ctx = this.sfx.ctx;
-          const src = ctx.createBufferSource();
-          src.buffer = this.noiseBuf;
-          const hp = ctx.createBiquadFilter();
-          hp.type = 'highpass';
-          hp.frequency.setValueAtTime(7500, t);
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(vol, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-          src.connect(hp);
-          hp.connect(g);
-          g.connect(this.masterGain);
-          src.start(t);
-          src.stop(t + dur + 0.01);
-        }
-        playBounceBass(t, freq, dur) {
-          const ctx = this.sfx.ctx;
-          const osc = ctx.createOscillator();
-          const sub = ctx.createOscillator();
-          const lp = ctx.createBiquadFilter();
-          const g = ctx.createGain();
-
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(freq, t);
-          sub.type = 'triangle';
-          sub.frequency.setValueAtTime(freq, t);
-
-          lp.type = 'lowpass';
-          lp.Q.setValueAtTime(3.2, t);
-          const peakCut = 750 + this.energy * 950;
-          lp.frequency.setValueAtTime(peakCut, t);
-          lp.frequency.exponentialRampToValueAtTime(140, t + dur);
-
-          g.gain.setValueAtTime(0.38, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-
-          osc.connect(lp);
-          sub.connect(lp);
-          lp.connect(g);
-          g.connect(this.masterGain);
-          osc.start(t);
-          sub.start(t);
-          osc.stop(t + dur + 0.01);
-          sub.stop(t + dur + 0.01);
-        }
-        playLeadPluck(t, freq, dur) {
-          const ctx = this.sfx.ctx;
-          const o1 = ctx.createOscillator();
-          const o2 = ctx.createOscillator();
-          const lp = ctx.createBiquadFilter();
-          const g = ctx.createGain();
-
-          o1.type = 'sawtooth';
-          o2.type = 'triangle';
-          o1.frequency.setValueAtTime(freq * 1.003, t);
-          o2.frequency.setValueAtTime(freq * 0.997, t);
-
-          lp.type = 'lowpass';
-          lp.Q.setValueAtTime(1.8, t);
-          const cut = 1400 + this.energy * 2600;
-          lp.frequency.setValueAtTime(cut, t);
-          lp.frequency.exponentialRampToValueAtTime(420, t + dur);
-
-          g.gain.setValueAtTime(0.16, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-
-          o1.connect(lp);
-          o2.connect(lp);
-          lp.connect(g);
-          g.connect(this.masterGain);
-          o1.start(t);
-          o2.start(t);
-          o1.stop(t + dur + 0.01);
-          o2.stop(t + dur + 0.01);
+          // Gentle 128 BPM idle breathing on start menu or when muted
+          const beatDur = 60 / 128;
+          const phase = (performance.now() * 0.001) % beatDur;
+          return Math.exp(-phase * 6.5) * 0.55;
         }
       }
 
-      const bgm = new FutureHouseBGM(sfx);
+      const bgm = new NCSMusicPlayer(sfx, './music/clarx-zigzag.mp3');
 
       // ============================================================
       // 2. PROCEDURAL TEXTURES (Trackmania Stadium Asphalt + Neon + Bump)
