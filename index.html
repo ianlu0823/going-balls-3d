@@ -3918,6 +3918,8 @@
         camRoll = 0;
         smoothForward = 0;
         smoothSteer = 0;
+        touchInput.swipeVelZ = 0;
+        touchInput.swipeVelX = 0;
 
         // Snap camera behind ball
         camera.up.set(0, 1, 0);
@@ -3961,8 +3963,11 @@
         startY: 0,
         lastX: 0,
         lastY: 0,
-        steer: 0,    // -1 to +1
-        throttle: 0  // -1 (brake) to +1 (accelerate)
+        lastTime: 0,
+        steer: 0,      // -1 to +1 (gentle hold steer)
+        throttle: 0,   // -1 to +1 (gentle hold cruise)
+        swipeVelZ: 0,  // swipe-speed driven forward/brake impulse (Going Balls style)
+        swipeVelX: 0   // swipe-speed driven lateral impulse
       };
 
       const canvasEl = renderer.domElement;
@@ -3979,6 +3984,7 @@
         touchInput.startY = t.clientY;
         touchInput.lastX = t.clientX;
         touchInput.lastY = t.clientY;
+        touchInput.lastTime = performance.now();
         touchInput.steer = 0;
         touchInput.throttle = 0;
 
@@ -4000,10 +4006,32 @@
         }
         if (!t) return;
 
+        const now = performance.now();
+        const dtTouch = Math.max(0.008, Math.min(0.08, (now - touchInput.lastTime) / 1000));
+        const stepDx = t.clientX - touchInput.lastX;
+        const stepDy = t.clientY - touchInput.lastY;
         const dx = t.clientX - touchInput.startX;
         const dy = t.clientY - touchInput.startY;
         touchInput.lastX = t.clientX;
         touchInput.lastY = t.clientY;
+        touchInput.lastTime = now;
+
+        // Going-Balls style swipe velocity! Faster finger swipe = noticeably stronger acceleration/brake
+        const refSize = Math.min(window.innerWidth, window.innerHeight, 900);
+        const swipeSpeedY = (-stepDy / refSize) / dtTouch; // screen-spans per second (+up, -down)
+        const swipeSpeedX = (stepDx / refSize) / dtTouch;
+
+        if (Math.abs(swipeSpeedY) > 0.08) {
+          // Nonlinear boost so slow drag is gentle while fast flick/swipe surges clearly
+          const magY = Math.min(3.5, Math.abs(swipeSpeedY));
+          const shapedY = Math.sign(swipeSpeedY) * Math.pow(magY, 1.25) * 1.15;
+          touchInput.swipeVelZ = Math.max(-2.6, Math.min(3.2, touchInput.swipeVelZ * 0.55 + shapedY * 0.65));
+        }
+        if (Math.abs(swipeSpeedX) > 0.06) {
+          const magX = Math.min(3.0, Math.abs(swipeSpeedX));
+          const shapedX = Math.sign(swipeSpeedX) * Math.pow(magX, 1.1) * 0.55;
+          touchInput.swipeVelX = Math.max(-1.6, Math.min(1.6, touchInput.swipeVelX * 0.5 + shapedX * 0.5));
+        }
 
         // Scale touch travel radius gracefully for both phones and iPad screens
         const maxRadiusX = Math.min(115, Math.max(68, window.innerWidth * 0.12));
@@ -4013,7 +4041,7 @@
 
         const rawSteer = clampedX / maxRadiusX;
         const rawThrottle = -clampedY / maxRadiusY;
-        // Progressive Going-Balls-style curve: ultra-fine micro-control near center, smooth ramp at full tilt
+        // Progressive Going-Balls-style curve: gentle hold baseline + swipe-speed surges
         touchInput.steer = Math.abs(rawSteer) < 0.05 ? 0 : Math.sign(rawSteer) * Math.pow(Math.abs(rawSteer), 1.45);
         touchInput.throttle = Math.abs(rawThrottle) < 0.06 ? 0 : Math.sign(rawThrottle) * Math.pow(Math.abs(rawThrottle), 1.35);
 
@@ -4079,8 +4107,22 @@
         if (keys['d'] || keys['arrowright']) rawSteer += 1;
 
         if (touchInput.active) {
-          rawForward += touchInput.throttle;
-          rawSteer += touchInput.steer;
+          // Gentle hold cruise + clear swipe-speed acceleration
+          rawForward += touchInput.throttle * 0.42;
+          rawSteer += touchInput.steer * 0.72;
+        }
+
+        // Apply direct swipe-velocity impulse (persists briefly after a quick flick just like Going Balls!)
+        const swipeCtrl = state.grounded ? 1.0 : 0.4;
+        if (Math.abs(touchInput.swipeVelZ) > 0.01) {
+          state.ballVel.z -= touchInput.swipeVelZ * 11.5 * swipeCtrl * dt;
+          touchInput.swipeVelZ *= Math.pow(0.018, dt);
+          if (Math.abs(touchInput.swipeVelZ) < 0.01) touchInput.swipeVelZ = 0;
+        }
+        if (Math.abs(touchInput.swipeVelX) > 0.01) {
+          state.ballVel.x += touchInput.swipeVelX * 10.5 * swipeCtrl * dt;
+          touchInput.swipeVelX *= Math.pow(0.012, dt);
+          if (Math.abs(touchInput.swipeVelX) < 0.01) touchInput.swipeVelX = 0;
         }
 
         rawForward = Math.max(-1, Math.min(1, rawForward));
