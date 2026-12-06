@@ -2914,6 +2914,8 @@
         state.grounded = true;
         state.onRampLastFrame = false;
         camRoll = 0;
+        smoothForward = 0;
+        smoothSteer = 0;
 
         // Snap camera behind ball
         camera.up.set(0, 1, 0);
@@ -2958,8 +2960,7 @@
         lastX: 0,
         lastY: 0,
         steer: 0,    // -1 to +1
-        throttle: 0, // -1 (brake) to +1 (accelerate)
-        flickBoost: 0
+        throttle: 0  // -1 (brake) to +1 (accelerate)
       };
 
       const canvasEl = renderer.domElement;
@@ -2999,37 +3000,34 @@
 
         const dx = t.clientX - touchInput.startX;
         const dy = t.clientY - touchInput.startY;
-        const stepDy = t.clientY - touchInput.lastY;
         touchInput.lastX = t.clientX;
         touchInput.lastY = t.clientY;
 
-        // Gentle flick up adds a subtle forward nudge without sudden surges
-        if (stepDy < -8) {
-          touchInput.flickBoost = Math.min(touchInput.flickBoost + (-stepDy) * 0.018, 0.5);
-        }
-
-        const maxRadiusX = 46;
-        const maxRadiusY = 64;
+        // Scale touch travel radius gracefully for both phones and iPad screens
+        const maxRadiusX = Math.min(115, Math.max(68, window.innerWidth * 0.12));
+        const maxRadiusY = Math.min(135, Math.max(88, window.innerHeight * 0.14));
         const clampedX = Math.max(-maxRadiusX, Math.min(maxRadiusX, dx));
         const clampedY = Math.max(-maxRadiusY, Math.min(maxRadiusY, dy));
 
         const rawSteer = clampedX / maxRadiusX;
         const rawThrottle = -clampedY / maxRadiusY;
-        // Crisp linear response on steering with tiny deadzone; smooth curve on throttle
-        touchInput.steer = Math.abs(rawSteer) < 0.04 ? 0 : rawSteer;
-        touchInput.throttle = Math.abs(rawThrottle) < 0.07 ? 0 : Math.sign(rawThrottle) * Math.pow(Math.abs(rawThrottle), 1.12);
+        // Progressive Going-Balls-style curve: ultra-fine micro-control near center, smooth ramp at full tilt
+        touchInput.steer = Math.abs(rawSteer) < 0.05 ? 0 : Math.sign(rawSteer) * Math.pow(Math.abs(rawSteer), 1.45);
+        touchInput.throttle = Math.abs(rawThrottle) < 0.06 ? 0 : Math.sign(rawThrottle) * Math.pow(Math.abs(rawThrottle), 1.35);
 
         // Softly re-center anchor if dragged very far so continuous swiping feels effortless
-        if (Math.abs(dx) > maxRadiusX * 1.45) {
-          touchInput.startX = t.clientX - Math.sign(dx) * maxRadiusX * 1.1;
+        if (Math.abs(dx) > maxRadiusX * 1.4) {
+          touchInput.startX = t.clientX - Math.sign(dx) * maxRadiusX * 1.05;
           touchRing.style.left = `${touchInput.startX}px`;
         }
-        if (Math.abs(dy) > maxRadiusY * 1.45) {
-          touchInput.startY = t.clientY - Math.sign(dy) * maxRadiusY * 1.1;
+        if (Math.abs(dy) > maxRadiusY * 1.4) {
+          touchInput.startY = t.clientY - Math.sign(dy) * maxRadiusY * 1.05;
           touchRing.style.top = `${touchInput.startY}px`;
         }
 
-        touchKnob.style.transform = `translate(calc(-50% + ${clampedX * 0.58}px), calc(-50% + ${clampedY * 0.58}px))`;
+        const knobScaleX = 30 / maxRadiusX;
+        const knobScaleY = 30 / maxRadiusY;
+        touchKnob.style.transform = `translate(calc(-50% + ${clampedX * knobScaleX}px), calc(-50% + ${clampedY * knobScaleY}px))`;
       }, { passive: false });
 
       function endTouch(e) {
@@ -3054,9 +3052,12 @@
       // ============================================================
       const FIXED_DT = 1 / 60;
       const GRAVITY = -26;
-      const MAX_FORWARD_SPEED = 20;
-      const MAX_REVERSE_SPEED = 6.0;
-      const MAX_LATERAL_SPEED = 11.5;
+      const MAX_FORWARD_SPEED = 18.5;
+      const MAX_REVERSE_SPEED = 5.5;
+      const MAX_LATERAL_SPEED = 8.0;
+
+      let smoothForward = 0;
+      let smoothSteer = 0;
 
       const tmpUp = new THREE.Vector3(0, 1, 0);
       const tmpAxis = new THREE.Vector3();
@@ -3066,53 +3067,56 @@
         state.simTime += dt;
         state.elapsed += dt;
 
-        // 1. Gather Combined Input (Keyboard + Touch)
-        let inputForward = 0;
-        let inputSteer = 0;
+        // 1. Gather Combined Input (Keyboard + Touch) with smooth inertia filtering
+        let rawForward = 0;
+        let rawSteer = 0;
 
-        if (keys['w'] || keys['arrowup']) inputForward += 1;
-        if (keys['s'] || keys['arrowdown']) inputForward -= 1;
-        if (keys['a'] || keys['arrowleft']) inputSteer -= 1;
-        if (keys['d'] || keys['arrowright']) inputSteer += 1;
+        if (keys['w'] || keys['arrowup']) rawForward += 1;
+        if (keys['s'] || keys['arrowdown']) rawForward -= 1;
+        if (keys['a'] || keys['arrowleft']) rawSteer -= 1;
+        if (keys['d'] || keys['arrowright']) rawSteer += 1;
 
         if (touchInput.active) {
-          inputForward += touchInput.throttle;
-          inputSteer += touchInput.steer;
-        }
-        if (touchInput.flickBoost > 0.01) {
-          inputForward += touchInput.flickBoost;
-          touchInput.flickBoost = Math.max(0, touchInput.flickBoost - dt * 4.5);
+          rawForward += touchInput.throttle;
+          rawSteer += touchInput.steer;
         }
 
-        inputForward = Math.max(-1, Math.min(1, inputForward));
-        inputSteer = Math.max(-1, Math.min(1, inputSteer));
+        rawForward = Math.max(-1, Math.min(1, rawForward));
+        rawSteer = Math.max(-1, Math.min(1, rawSteer));
 
-        // 2. Apply Acceleration, Rolling Inertia & Friction (tuned for smooth speed & crisp steering)
-        const controlFactor = state.grounded ? 1.0 : 0.55;
-        const accelForward = 14.5 * controlFactor;
-        const accelSteer = 26.0 * controlFactor;
+        // Smooth input interpolation for buttery Going-Balls rolling feel
+        const smoothRate = Math.min(1, dt * 9.5);
+        smoothForward += (rawForward - smoothForward) * smoothRate;
+        smoothSteer += (rawSteer - smoothSteer) * smoothRate;
+        const inputForward = Math.abs(smoothForward) < 0.005 ? 0 : smoothForward;
+        const inputSteer = Math.abs(smoothSteer) < 0.005 ? 0 : smoothSteer;
+
+        // 2. Apply Smooth Rolling Acceleration, Weighty Inertia & Gentle Friction
+        const controlFactor = state.grounded ? 1.0 : 0.45;
+        const accelForward = 9.2 * controlFactor;
+        const accelSteer = 14.5 * controlFactor;
 
         if (inputForward > 0) {
           state.ballVel.z -= inputForward * accelForward * dt;
         } else if (inputForward < 0) {
-          // Progressive, controllable braking when moving forward
-          const brakeMult = state.ballVel.z < -0.5 ? 1.15 : 0.65;
+          // Smooth, controllable braking when moving forward
+          const brakeMult = state.ballVel.z < -0.5 ? 1.05 : 0.6;
           state.ballVel.z -= inputForward * accelForward * brakeMult * dt;
         }
 
-        // Responsive counter-steering so changing lateral direction feels crisp
-        const isCounterSteer = inputSteer * state.ballVel.x < -0.1;
-        const steerMult = isCounterSteer ? 1.9 : 1.0;
+        // Gentle counter-steering without sudden snapping
+        const isCounterSteer = inputSteer * state.ballVel.x < -0.15;
+        const steerMult = isCounterSteer ? 1.35 : 1.0;
         state.ballVel.x += inputSteer * accelSteer * steerMult * dt;
 
-        // Ground friction & air drag
+        // Smooth rolling inertia & air drag
         if (state.grounded) {
-          const frictionZ = Math.abs(inputForward) < 0.05 ? 0.988 : 0.994;
-          const frictionX = Math.abs(inputSteer) < 0.05 ? 0.84 : 0.94;
+          const frictionZ = Math.abs(rawForward) < 0.05 ? 0.991 : 0.995;
+          const frictionX = Math.abs(rawSteer) < 0.05 ? 0.90 : 0.955;
           state.ballVel.z *= frictionZ;
           state.ballVel.x *= frictionX;
         } else {
-          state.ballVel.x *= 0.985;
+          state.ballVel.x *= 0.988;
           state.ballVel.z *= 0.996;
         }
 
@@ -3187,7 +3191,7 @@
                 if (seg.type === 'ramp') {
                   onRampNow = true;
                   if (state.ballVel.z < -2) {
-                    state.ballVel.y = Math.max(state.ballVel.y, (-state.ballVel.z) * slopeRatio * 1.24);
+                    state.ballVel.y = Math.max(state.ballVel.y, (-state.ballVel.z) * slopeRatio * 1.32);
                   }
                 }
               } else {
