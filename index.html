@@ -3918,8 +3918,8 @@
         camRoll = 0;
         smoothForward = 0;
         smoothSteer = 0;
-        touchInput.swipeVelZ = 0;
-        touchInput.swipeVelX = 0;
+        touchInput.deltaX = 0;
+        touchInput.deltaY = 0;
 
         // Snap camera behind ball
         camera.up.set(0, 1, 0);
@@ -3953,21 +3953,15 @@
         keys[e.key.toLowerCase()] = false;
       });
 
-      // Touch controls (single-finger swipe / drag)
+      // Touch controls (Authentic Going Balls 1:1 Trackball / deltaPosition swipe physics — no joystick drift!)
       const touchRing = document.getElementById('touch-ring');
-      const touchKnob = document.getElementById('touch-knob');
       const touchInput = {
         active: false,
         id: null,
-        startX: 0,
-        startY: 0,
         lastX: 0,
         lastY: 0,
-        lastTime: 0,
-        steer: 0,      // -1 to +1 (gentle hold steer)
-        throttle: 0,   // -1 to +1 (gentle hold cruise)
-        swipeVelZ: 0,  // swipe-speed driven forward/brake impulse (Going Balls style)
-        swipeVelX: 0   // swipe-speed driven lateral impulse
+        deltaX: 0, // accumulated normalized finger delta since last physics step
+        deltaY: 0
       };
 
       const canvasEl = renderer.domElement;
@@ -3980,18 +3974,11 @@
         const t = e.changedTouches[0];
         touchInput.active = true;
         touchInput.id = t.identifier;
-        touchInput.startX = t.clientX;
-        touchInput.startY = t.clientY;
         touchInput.lastX = t.clientX;
         touchInput.lastY = t.clientY;
-        touchInput.lastTime = performance.now();
-        touchInput.steer = 0;
-        touchInput.throttle = 0;
-
-        touchRing.style.display = 'block';
-        touchRing.style.left = `${t.clientX}px`;
-        touchRing.style.top = `${t.clientY}px`;
-        touchKnob.style.transform = 'translate(-50%, -50%)';
+        touchInput.deltaX = 0;
+        touchInput.deltaY = 0;
+        touchRing.style.display = 'none';
       }, { passive: false });
 
       canvasEl.addEventListener('touchmove', (e) => {
@@ -4006,58 +3993,16 @@
         }
         if (!t) return;
 
-        const now = performance.now();
-        const dtTouch = Math.max(0.008, Math.min(0.08, (now - touchInput.lastTime) / 1000));
+        // Pure Going-Balls deltaPosition: only finger movement applies rolling force; holding still = 0 force!
         const stepDx = t.clientX - touchInput.lastX;
         const stepDy = t.clientY - touchInput.lastY;
-        const dx = t.clientX - touchInput.startX;
-        const dy = t.clientY - touchInput.startY;
         touchInput.lastX = t.clientX;
         touchInput.lastY = t.clientY;
-        touchInput.lastTime = now;
 
-        // Going-Balls style swipe velocity! Faster finger swipe = noticeably stronger acceleration/brake
-        const refSize = Math.min(window.innerWidth, window.innerHeight, 900);
-        const swipeSpeedY = (-stepDy / refSize) / dtTouch; // screen-spans per second (+up, -down)
-        const swipeSpeedX = (stepDx / refSize) / dtTouch;
-
-        if (Math.abs(swipeSpeedY) > 0.08) {
-          // Nonlinear boost so slow drag is gentle while fast flick/swipe surges clearly
-          const magY = Math.min(3.5, Math.abs(swipeSpeedY));
-          const shapedY = Math.sign(swipeSpeedY) * Math.pow(magY, 1.25) * 1.15;
-          touchInput.swipeVelZ = Math.max(-2.6, Math.min(3.2, touchInput.swipeVelZ * 0.55 + shapedY * 0.65));
-        }
-        if (Math.abs(swipeSpeedX) > 0.06) {
-          const magX = Math.min(3.0, Math.abs(swipeSpeedX));
-          const shapedX = Math.sign(swipeSpeedX) * Math.pow(magX, 1.1) * 0.55;
-          touchInput.swipeVelX = Math.max(-1.6, Math.min(1.6, touchInput.swipeVelX * 0.5 + shapedX * 0.5));
-        }
-
-        // Scale touch travel radius gracefully for both phones and iPad screens
-        const maxRadiusX = Math.min(115, Math.max(68, window.innerWidth * 0.12));
-        const maxRadiusY = Math.min(135, Math.max(88, window.innerHeight * 0.14));
-        const clampedX = Math.max(-maxRadiusX, Math.min(maxRadiusX, dx));
-        const clampedY = Math.max(-maxRadiusY, Math.min(maxRadiusY, dy));
-
-        const rawSteer = clampedX / maxRadiusX;
-        const rawThrottle = -clampedY / maxRadiusY;
-        // Progressive Going-Balls-style curve: gentle hold baseline + swipe-speed surges
-        touchInput.steer = Math.abs(rawSteer) < 0.05 ? 0 : Math.sign(rawSteer) * Math.pow(Math.abs(rawSteer), 1.45);
-        touchInput.throttle = Math.abs(rawThrottle) < 0.06 ? 0 : Math.sign(rawThrottle) * Math.pow(Math.abs(rawThrottle), 1.35);
-
-        // Softly re-center anchor if dragged very far so continuous swiping feels effortless
-        if (Math.abs(dx) > maxRadiusX * 1.4) {
-          touchInput.startX = t.clientX - Math.sign(dx) * maxRadiusX * 1.05;
-          touchRing.style.left = `${touchInput.startX}px`;
-        }
-        if (Math.abs(dy) > maxRadiusY * 1.4) {
-          touchInput.startY = t.clientY - Math.sign(dy) * maxRadiusY * 1.05;
-          touchRing.style.top = `${touchInput.startY}px`;
-        }
-
-        const knobScaleX = 30 / maxRadiusX;
-        const knobScaleY = 30 / maxRadiusY;
-        touchKnob.style.transform = `translate(calc(-50% + ${clampedX * knobScaleX}px), calc(-50% + ${clampedY * knobScaleY}px))`;
+        // Normalize by shortest screen dimension (capped for iPad) so feel is identical on iPhone & iPad
+        const normScale = Math.min(window.innerWidth, window.innerHeight, 820);
+        touchInput.deltaX += stepDx / normScale;
+        touchInput.deltaY += (-stepDy) / normScale; // +up = forward, -down = brake/reverse
       }, { passive: false });
 
       function endTouch(e) {
@@ -4066,9 +4011,6 @@
           if (e.changedTouches[i].identifier === touchInput.id) {
             touchInput.active = false;
             touchInput.id = null;
-            touchInput.steer = 0;
-            touchInput.throttle = 0;
-            touchRing.style.display = 'none';
             break;
           }
         }
@@ -4076,6 +4018,26 @@
 
       canvasEl.addEventListener('touchend', endTouch, { passive: false });
       canvasEl.addEventListener('touchcancel', endTouch, { passive: false });
+
+      // Desktop mouse-drag trackball support too!
+      let mouseDragging = false;
+      canvasEl.addEventListener('mousedown', (e) => {
+        if (state.mode !== 'playing' || e.button !== 0) return;
+        mouseDragging = true;
+        touchInput.lastX = e.clientX;
+        touchInput.lastY = e.clientY;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!mouseDragging || state.mode !== 'playing') return;
+        const stepDx = e.clientX - touchInput.lastX;
+        const stepDy = e.clientY - touchInput.lastY;
+        touchInput.lastX = e.clientX;
+        touchInput.lastY = e.clientY;
+        const normScale = Math.min(window.innerWidth, window.innerHeight, 820);
+        touchInput.deltaX += stepDx / normScale;
+        touchInput.deltaY += (-stepDy) / normScale;
+      });
+      window.addEventListener('mouseup', () => { mouseDragging = false; });
 
       // ============================================================
       // 7. PHYSICS & COLLISION ENGINE
@@ -4097,7 +4059,7 @@
         state.simTime += dt;
         state.elapsed += dt;
 
-        // 1. Gather Combined Input (Keyboard + Touch) with smooth inertia filtering
+        // 1. Gather Input: Authentic Going-Balls Direct Delta-Swipe (Touch/Mouse) + Smooth Keyboard
         let rawForward = 0;
         let rawSteer = 0;
 
@@ -4106,62 +4068,54 @@
         if (keys['a'] || keys['arrowleft']) rawSteer -= 1;
         if (keys['d'] || keys['arrowright']) rawSteer += 1;
 
-        if (touchInput.active) {
-          // Gentle hold cruise + clear swipe-speed acceleration
-          rawForward += touchInput.throttle * 0.42;
-          rawSteer += touchInput.steer * 0.72;
-        }
-
-        // Apply direct swipe-velocity impulse (persists briefly after a quick flick just like Going Balls!)
-        const swipeCtrl = state.grounded ? 1.0 : 0.4;
-        if (Math.abs(touchInput.swipeVelZ) > 0.01) {
-          state.ballVel.z -= touchInput.swipeVelZ * 11.5 * swipeCtrl * dt;
-          touchInput.swipeVelZ *= Math.pow(0.018, dt);
-          if (Math.abs(touchInput.swipeVelZ) < 0.01) touchInput.swipeVelZ = 0;
-        }
-        if (Math.abs(touchInput.swipeVelX) > 0.01) {
-          state.ballVel.x += touchInput.swipeVelX * 10.5 * swipeCtrl * dt;
-          touchInput.swipeVelX *= Math.pow(0.012, dt);
-          if (Math.abs(touchInput.swipeVelX) < 0.01) touchInput.swipeVelX = 0;
-        }
-
         rawForward = Math.max(-1, Math.min(1, rawForward));
         rawSteer = Math.max(-1, Math.min(1, rawSteer));
 
-        // Smooth input interpolation for buttery Going-Balls rolling feel
+        const controlFactor = state.grounded ? 1.0 : 0.42;
+
+        // Direct 1:1 Trackball delta impulse: faster/longer swipe = directly proportional velocity change!
+        const hasSwipe = Math.abs(touchInput.deltaX) > 0.0001 || Math.abs(touchInput.deltaY) > 0.0001;
+        if (hasSwipe) {
+          // Consume frame delta cleanly so physics is framerate-independent
+          const dX = Math.max(-0.28, Math.min(0.28, touchInput.deltaX));
+          const dY = Math.max(-0.32, Math.min(0.32, touchInput.deltaY));
+          touchInput.deltaX = 0;
+          touchInput.deltaY = 0;
+
+          // Forward/brake: fast swipe up adds crisp weighty momentum; swipe down brakes cleanly
+          const fwdGain = dY >= 0 ? 30.0 : 34.0;
+          state.ballVel.z -= dY * fwdGain * controlFactor;
+
+          // Lateral steering: smooth 1:1 rolling response (zero drift when finger stops moving!)
+          const latGain = 22.0;
+          state.ballVel.x += dX * latGain * controlFactor;
+        }
+
+        // Smooth keyboard fallback
         const smoothRate = Math.min(1, dt * 9.5);
         smoothForward += (rawForward - smoothForward) * smoothRate;
         smoothSteer += (rawSteer - smoothSteer) * smoothRate;
         const inputForward = Math.abs(smoothForward) < 0.005 ? 0 : smoothForward;
         const inputSteer = Math.abs(smoothSteer) < 0.005 ? 0 : smoothSteer;
 
-        // 2. Apply Smooth Rolling Acceleration, Weighty Inertia & Gentle Friction
-        const controlFactor = state.grounded ? 1.0 : 0.45;
-        const accelForward = 9.2 * controlFactor;
-        const accelSteer = 14.5 * controlFactor;
-
-        if (inputForward > 0) {
-          state.ballVel.z -= inputForward * accelForward * dt;
-        } else if (inputForward < 0) {
-          // Smooth, controllable braking when moving forward
-          const brakeMult = state.ballVel.z < -0.5 ? 1.05 : 0.6;
+        if (inputForward !== 0) {
+          const accelForward = 9.5 * controlFactor;
+          const brakeMult = (inputForward < 0 && state.ballVel.z < -0.5) ? 1.1 : 1.0;
           state.ballVel.z -= inputForward * accelForward * brakeMult * dt;
         }
+        if (inputSteer !== 0) {
+          const accelSteer = 14.5 * controlFactor;
+          const steerMult = (inputSteer * state.ballVel.x < -0.15) ? 1.35 : 1.0;
+          state.ballVel.x += inputSteer * accelSteer * steerMult * dt;
+        }
 
-        // Gentle counter-steering without sudden snapping
-        const isCounterSteer = inputSteer * state.ballVel.x < -0.15;
-        const steerMult = isCounterSteer ? 1.35 : 1.0;
-        state.ballVel.x += inputSteer * accelSteer * steerMult * dt;
-
-        // Smooth rolling inertia & air drag
+        // Natural heavy rolling inertia (long smooth forward coast, gentle lateral settling)
         if (state.grounded) {
-          const frictionZ = Math.abs(rawForward) < 0.05 ? 0.991 : 0.995;
-          const frictionX = Math.abs(rawSteer) < 0.05 ? 0.90 : 0.955;
-          state.ballVel.z *= frictionZ;
-          state.ballVel.x *= frictionX;
+          state.ballVel.z *= 0.9935;
+          state.ballVel.x *= (hasSwipe || Math.abs(rawSteer) > 0.05) ? 0.94 : 0.89;
         } else {
-          state.ballVel.x *= 0.988;
-          state.ballVel.z *= 0.996;
+          state.ballVel.x *= 0.99;
+          state.ballVel.z *= 0.997;
         }
 
         // Clamp speeds
