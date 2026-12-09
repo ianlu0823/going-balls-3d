@@ -513,6 +513,46 @@
       font-size: 12.5px;
     }
 
+    .sens-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .sens-pills {
+      display: flex;
+      gap: 6px;
+    }
+
+    .sens-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .sens-pill.active {
+      border-color: #ffd32a;
+      background: linear-gradient(135deg, rgba(255, 165, 2, 0.3), rgba(255, 71, 87, 0.28));
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(255, 165, 2, 0.22);
+    }
+
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -645,10 +685,18 @@
         </div>
         <div class="skin-strip" id="skin-strip"></div>
       </div>
+      <div class="sens-row">
+        <span>🎛️ 轉向靈敏度</span>
+        <div class="sens-pills">
+          <button class="sens-pill" type="button" data-sens="low">低</button>
+          <button class="sens-pill active" type="button" data-sens="normal">標準</button>
+          <button class="sens-pill" type="button" data-sens="high">高</button>
+        </div>
+      </div>
       <div class="controls-hint">
         <div class="hint-box">
           <strong>📱 手機觸控</strong>
-          單指上滑加速、下滑煞車、左右滑動精準轉向
+          單指上滑加速、下滑煞車；左右滑動或按住側偏可連續過彎
         </div>
         <div class="hint-box">
           <strong>⌨️ 電腦鍵盤</strong>
@@ -669,6 +717,14 @@
     <div class="card">
       <h2>遊戲暫停</h2>
       <p class="subtitle" id="pause-subtitle">休息一下，準備好再出發！</p>
+      <div class="sens-row">
+        <span>🎛️ 轉向靈敏度</span>
+        <div class="sens-pills">
+          <button class="sens-pill" type="button" data-sens="low">低</button>
+          <button class="sens-pill active" type="button" data-sens="normal">標準</button>
+          <button class="sens-pill" type="button" data-sens="high">高</button>
+        </div>
+      </div>
       <div class="btn-stack">
         <button class="btn btn-emerald" id="btn-resume">繼續遊戲</button>
         <button class="btn btn-secondary" id="btn-pause-restart">重新挑戰本關</button>
@@ -6894,6 +6950,8 @@
         smoothSteer = 0;
         touchInput.deltaX = 0;
         touchInput.deltaY = 0;
+        touchInput.offsetX = 0;
+        touchInput.steerGrace = 0;
 
         // Snap camera behind ball
         camera.up.set(0, 1, 0);
@@ -6927,15 +6985,18 @@
         keys[e.key.toLowerCase()] = false;
       });
 
-      // Touch controls (Authentic Going Balls 1:1 Trackball / deltaPosition swipe physics — no joystick drift!)
+      // Touch controls (Going Balls Trackball delta + Dynamic Anchor & Deadzone Hold-Steer)
       const touchRing = document.getElementById('touch-ring');
       const touchInput = {
         active: false,
         id: null,
+        anchorX: 0,
         lastX: 0,
         lastY: 0,
         deltaX: 0, // accumulated normalized finger delta since last physics step
-        deltaY: 0
+        deltaY: 0,
+        offsetX: 0,
+        steerGrace: 0
       };
 
       const canvasEl = renderer.domElement;
@@ -6948,10 +7009,13 @@
         const t = e.changedTouches[0];
         touchInput.active = true;
         touchInput.id = t.identifier;
+        touchInput.anchorX = t.clientX;
         touchInput.lastX = t.clientX;
         touchInput.lastY = t.clientY;
         touchInput.deltaX = 0;
         touchInput.deltaY = 0;
+        touchInput.offsetX = 0;
+        touchInput.steerGrace = 0;
         touchRing.style.display = 'none';
       }, { passive: false });
 
@@ -6967,7 +7031,7 @@
         }
         if (!t) return;
 
-        // Pure Going-Balls deltaPosition: only finger movement applies rolling force; holding still = 0 force!
+        // Pure Going-Balls deltaPosition + dynamic anchor for instant S-curve counter-steering
         const stepDx = t.clientX - touchInput.lastX;
         const stepDy = t.clientY - touchInput.lastY;
         touchInput.lastX = t.clientX;
@@ -6977,6 +7041,18 @@
         const normScale = Math.min(window.innerWidth, window.innerHeight, 820);
         touchInput.deltaX += stepDx / normScale;
         touchInput.deltaY += (-stepDy) / normScale; // +up = forward, -down = brake/reverse
+        if (Math.abs(stepDx) > 0.6) {
+          touchInput.steerGrace = 0.09;
+        }
+        const rawOff = (t.clientX - touchInput.anchorX) / normScale;
+        if (stepDx * rawOff < -0.5) {
+          // User reversed swipe direction: snap anchor so counter-steering is instant with zero dead-travel
+          touchInput.anchorX = t.clientX;
+        } else if (Math.abs(rawOff) > 0.36) {
+          // Clamp max anchor distance so pulling back slightly immediately softens the turn
+          touchInput.anchorX = t.clientX - Math.sign(rawOff) * 0.36 * normScale;
+        }
+        touchInput.offsetX = (t.clientX - touchInput.anchorX) / normScale;
       }, { passive: false });
 
       function endTouch(e) {
@@ -6985,6 +7061,8 @@
           if (e.changedTouches[i].identifier === touchInput.id) {
             touchInput.active = false;
             touchInput.id = null;
+            touchInput.offsetX = 0;
+            touchInput.steerGrace = 0;
             break;
           }
         }
@@ -6998,8 +7076,10 @@
       canvasEl.addEventListener('mousedown', (e) => {
         if (state.mode !== 'playing' || e.button !== 0) return;
         mouseDragging = true;
+        touchInput.anchorX = e.clientX;
         touchInput.lastX = e.clientX;
         touchInput.lastY = e.clientY;
+        touchInput.offsetX = 0;
       });
       window.addEventListener('mousemove', (e) => {
         if (!mouseDragging || state.mode !== 'playing') return;
@@ -7010,8 +7090,15 @@
         const normScale = Math.min(window.innerWidth, window.innerHeight, 820);
         touchInput.deltaX += stepDx / normScale;
         touchInput.deltaY += (-stepDy) / normScale;
+        if (Math.abs(stepDx) > 0.6) {
+          touchInput.steerGrace = 0.09;
+        }
       });
-      window.addEventListener('mouseup', () => { mouseDragging = false; });
+      window.addEventListener('mouseup', () => {
+        mouseDragging = false;
+        touchInput.offsetX = 0;
+        touchInput.steerGrace = 0;
+      });
 
       // ============================================================
       // 7. PHYSICS & COLLISION ENGINE
@@ -7020,7 +7107,7 @@
       const GRAVITY = -26;
       const MAX_FORWARD_SPEED = 18.5;
       const MAX_REVERSE_SPEED = 5.5;
-      const MAX_LATERAL_SPEED = 8.0;
+      const MAX_LATERAL_SPEED = 9.6;
 
       let smoothForward = 0;
       let smoothSteer = 0;
@@ -7033,7 +7120,7 @@
         state.simTime += dt;
         state.elapsed += dt;
 
-        // 1. Gather Input: Authentic Going-Balls Direct Delta-Swipe (Touch/Mouse) + Smooth Keyboard
+        // 1. Gather Input: Responsive Delta-Swipe + Hold-Steer (Touch/Mouse) + Smooth Keyboard
         let rawForward = 0;
         let rawSteer = 0;
 
@@ -7046,13 +7133,16 @@
         rawSteer = Math.max(-1, Math.min(1, rawSteer));
 
         const controlFactor = state.grounded ? 1.0 : 0.42;
+        const latControlFactor = state.grounded ? 1.0 : 0.52;
 
         // Direct 1:1 Trackball delta impulse: faster/longer swipe = directly proportional velocity change!
+        let frameDx = 0;
         const hasSwipe = Math.abs(touchInput.deltaX) > 0.0001 || Math.abs(touchInput.deltaY) > 0.0001;
         if (hasSwipe) {
           // Consume frame delta cleanly so physics is framerate-independent
-          const dX = Math.max(-0.28, Math.min(0.28, touchInput.deltaX));
-          const dY = Math.max(-0.32, Math.min(0.32, touchInput.deltaY));
+          const dX = Math.max(-0.40, Math.min(0.40, touchInput.deltaX));
+          const dY = Math.max(-0.34, Math.min(0.34, touchInput.deltaY));
+          frameDx = dX;
           touchInput.deltaX = 0;
           touchInput.deltaY = 0;
 
@@ -7060,9 +7150,18 @@
           const fwdGain = dY >= 0 ? 30.0 : 34.0;
           state.ballVel.z -= dY * fwdGain * controlFactor;
 
-          // Lateral steering: smooth 1:1 rolling response (zero drift when finger stops moving!)
-          const latGain = 22.0;
-          state.ballVel.x += dX * latGain * controlFactor;
+          // Lateral steering: responsive swipe + S-curve counter-steer snap
+          const latGain = 38.0 * touchSensMult;
+          const counterMult = (dX * state.ballVel.x < -0.15) ? 1.45 : 1.0;
+          state.ballVel.x += dX * latGain * counterMult * latControlFactor;
+        }
+
+        // Deadzone sustained hold-steer for carving long curves without lifting thumb (0 drift inside 0.13)
+        let holdSteer = 0;
+        if (touchInput.active && Math.abs(touchInput.offsetX) > 0.13) {
+          holdSteer = Math.sign(touchInput.offsetX) * Math.min(1, (Math.abs(touchInput.offsetX) - 0.13) / 0.22);
+          const holdMult = (holdSteer * state.ballVel.x < -0.15) ? 1.4 : 1.0;
+          state.ballVel.x += holdSteer * 16.5 * touchSensMult * holdMult * latControlFactor * dt;
         }
 
         // Smooth keyboard fallback
@@ -7078,15 +7177,21 @@
           state.ballVel.z -= inputForward * accelForward * brakeMult * dt;
         }
         if (inputSteer !== 0) {
-          const accelSteer = 14.5 * controlFactor;
+          const accelSteer = 14.5 * latControlFactor;
           const steerMult = (inputSteer * state.ballVel.x < -0.15) ? 1.35 : 1.0;
           state.ballVel.x += inputSteer * accelSteer * steerMult * dt;
         }
 
-        // Natural heavy rolling inertia (long smooth forward coast, gentle lateral settling)
+        // Natural heavy rolling inertia (long smooth forward coast, crisp lateral settling)
+        touchInput.steerGrace = Math.max(0, touchInput.steerGrace - dt);
+        const activelySteering =
+          Math.abs(frameDx) > 0.0005 ||
+          touchInput.steerGrace > 0 ||
+          Math.abs(holdSteer) > 0.05 ||
+          Math.abs(rawSteer) > 0.05;
         if (state.grounded) {
           state.ballVel.z *= 0.9935;
-          state.ballVel.x *= (hasSwipe || Math.abs(rawSteer) > 0.05) ? 0.94 : 0.89;
+          state.ballVel.x *= activelySteering ? 0.955 : 0.90;
         } else {
           state.ballVel.x *= 0.99;
           state.ballVel.z *= 0.997;
@@ -7964,7 +8069,7 @@
         const heightUp = (aspect < 0.85 ? 5.6 : 4.6) + airborneLift * 0.45 - camLandingDip;
 
         camTargetPos.set(
-          state.ballPos.x * 0.90 + state.ballVel.x * 0.12,
+          state.ballPos.x + state.ballVel.x * 0.14,
           Math.max(state.ballPos.y + heightUp, -2),
           state.ballPos.z + distBack
         );
@@ -7983,7 +8088,7 @@
         camera.up.set(Math.sin(camRoll), Math.cos(camRoll), 0);
 
         camLookAt.set(
-          state.ballPos.x + state.ballVel.x * 0.08,
+          state.ballPos.x + state.ballVel.x * 0.16,
           state.ballPos.y + 0.55,
           state.ballPos.z - 5.2
         );
@@ -8035,6 +8140,29 @@
       // ============================================================
       const STORAGE_KEY = 'going_balls_3d_progress_v1';
       const SHOP_KEY = 'going_balls_3d_shop_v1';
+      const SENS_KEY = 'going_balls_3d_sens_v1';
+      const SENS_MAP = { low: 0.75, normal: 1.0, high: 1.3 };
+      const SENS_LABELS = { low: '低', normal: '標準', high: '高' };
+      let touchSensMult = 1.0;
+
+      function loadSensitivity() {
+        try {
+          const saved = localStorage.getItem(SENS_KEY);
+          if (saved && SENS_MAP[saved]) return saved;
+        } catch (_) {}
+        return 'normal';
+      }
+      function applySensitivity(mode, announce = false) {
+        const key = SENS_MAP[mode] ? mode : 'normal';
+        touchSensMult = SENS_MAP[key];
+        try { localStorage.setItem(SENS_KEY, key); } catch (_) {}
+        document.querySelectorAll('.sens-pill').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.sens === key);
+        });
+        if (announce) {
+          showToast(`轉向靈敏度：${SENS_LABELS[key]}`);
+        }
+      }
       const skinTexCache = new Map();
 
       function loadShop() {
@@ -8308,6 +8436,9 @@
       }
 
       // Button Listeners
+      document.querySelectorAll('.sens-pill').forEach((btn) => {
+        btn.addEventListener('click', () => applySensitivity(btn.dataset.sens, true));
+      });
       let selectedStartLevel = 0;
       const levelPickerEl = document.getElementById('level-picker');
       LEVELS.forEach((lv, idx) => {
@@ -8495,6 +8626,7 @@
       }
 
       window.onload = () => {
+        applySensitivity(loadSensitivity(), false);
         renderLevelChipsMeta();
         const initShop = loadShop();
         applyBallSkin(initShop.equipped);
