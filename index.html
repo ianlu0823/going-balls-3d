@@ -605,7 +605,7 @@
   <!-- Top HUD -->
   <div id="hud" class="hidden">
     <div class="hud-row">
-      <div class="hud-pill" id="hud-level">關卡 1 / 12</div>
+      <div class="hud-pill" id="hud-level">關卡 1 / 20</div>
       <div class="hud-pill hud-coin" id="hud-score">🪙 0</div>
       <div class="hud-pill hud-lives" id="hud-lives">❤️❤️❤️</div>
       <div class="hud-actions">
@@ -1420,7 +1420,7 @@
       }
 
       // ============================================================
-      // 3. LEVEL DEFINITIONS (12 Escalating Courses)
+      // 3. LEVEL DEFINITIONS (20 Escalating Courses)
       // ============================================================
       // Coordinates: Ball rolls primarily along -Z.
       // Each segment: { x, y, z, w, l, h, slopeEndY?, type: 'wide'|'beam'|'ramp'|'finish', rails?: boolean, rotY?: number }
@@ -2383,7 +2383,7 @@
               "type": "pipes"
             },
             {
-              "x": 1.5,
+              "x": 0,
               "y": 0,
               "z": -107,
               "w": 1.4,
@@ -2479,20 +2479,20 @@
               "x": -5,
               "y": 0,
               "z": -91,
-              "w": 2.2,
+              "w": 1.5,
               "l": 2.4,
-              "jumpVy": 12.6,
-              "boostVz": 11.5,
-              "boostVx": 5.8
+              "jumpVy": 13,
+              "boostVz": 11.8,
+              "boostVx": 6.4
             },
             {
-              "x": 1.5,
+              "x": 0,
               "y": 0,
               "z": -114,
-              "w": 2.2,
+              "w": 1.5,
               "l": 2.4,
-              "jumpVy": 12.6,
-              "boostVz": 11.5,
+              "jumpVy": 12.8,
+              "boostVz": 11.8,
               "boostVx": -4.6
             }
           ],
@@ -2511,10 +2511,10 @@
               "x": -2.67,
               "y": 0.85,
               "z": -23.29,
-              "w": 1.9,
+              "w": 1.7,
               "h": 1.5,
               "d": 1.1,
-              "range": 1.5,
+              "range": 1.05,
               "speed": 2.4,
               "phase": 0
             },
@@ -2522,10 +2522,10 @@
               "x": -3.5,
               "y": 0.85,
               "z": -188,
-              "w": 2.3,
+              "w": 2,
               "h": 1.5,
               "d": 1.1,
-              "range": 2,
+              "range": 1.55,
               "speed": 2.7,
               "phase": 1.2
             }
@@ -2620,9 +2620,9 @@
           ],
           "coins": [
             {
-              "x": -2.67,
+              "x": -1.5,
               "y": 0.85,
-              "z": -23.29
+              "z": -19.99
             },
             {
               "x": -2.58,
@@ -2630,12 +2630,12 @@
               "z": -38.14
             },
             {
-              "x": -1.8,
+              "x": -2.5,
               "y": 3.4,
               "z": -98
             },
             {
-              "x": -1,
+              "x": -1.75,
               "y": 3.4,
               "z": -120
             },
@@ -2699,19 +2699,19 @@
               "type": "pipes"
             },
             {
-              "x": -4.8,
+              "x": -3.2,
               "y": 0.5,
               "z": -55,
               "w": 1.4,
-              "l": 14,
+              "l": 16,
               "type": "pipes"
             },
             {
-              "x": 4.5,
+              "x": 2.8,
               "y": 1,
               "z": -76,
-              "w": 2.2,
-              "l": 14,
+              "w": 2.4,
+              "l": 16,
               "type": "beam"
             },
             {
@@ -2813,40 +2813,40 @@
               "x": 0,
               "y": 0,
               "z": -39.5,
-              "w": 2.2,
+              "w": 1.5,
               "l": 2.4,
-              "jumpVy": 12.6,
-              "boostVz": 11,
-              "boostVx": -4.5
+              "jumpVy": 13.2,
+              "boostVz": 12,
+              "boostVx": -4.4
             },
             {
-              "x": -4.8,
+              "x": -3.2,
               "y": 0.5,
               "z": -60.5,
-              "w": 2.2,
+              "w": 1.5,
               "l": 2.4,
-              "jumpVy": 13.5,
-              "boostVz": 11.5,
-              "boostVx": 7.8
+              "jumpVy": 14.2,
+              "boostVz": 12.2,
+              "boostVx": 7.4
             },
             {
-              "x": 4.5,
+              "x": 2.8,
               "y": 1,
               "z": -81.5,
-              "w": 2.4,
+              "w": 2,
               "l": 2.4,
-              "jumpVy": 12.2,
-              "boostVz": 11.5,
-              "boostVx": -3.8
+              "jumpVy": 12.6,
+              "boostVz": 12.2,
+              "boostVx": -3.5
             }
           ],
           "retractBridges": [
             {
               "x": 0,
               "y": 0,
-              "z": -162,
+              "z": -161,
               "w": 4.6,
-              "l": 10,
+              "l": 12,
               "speed": 1.5,
               "phase": 0,
               "dir": 1
@@ -2856,7 +2856,7 @@
               "y": 0,
               "z": -172,
               "w": 4.6,
-              "l": 10,
+              "l": 11,
               "speed": 1.5,
               "phase": 3.141592653589793,
               "dir": -1
@@ -2867,10 +2867,10 @@
               "x": 2.64,
               "y": 0.85,
               "z": -118.77,
-              "w": 2,
+              "w": 1.7,
               "h": 1.5,
               "d": 1.1,
-              "range": 1.4,
+              "range": 1,
               "speed": 2.6,
               "phase": 0
             },
@@ -2878,10 +2878,10 @@
               "x": 2.55,
               "y": 0.85,
               "z": -132.57,
-              "w": 2,
+              "w": 1.7,
               "h": 1.5,
               "d": 1.1,
-              "range": 1.4,
+              "range": 1,
               "speed": 2.6,
               "phase": 3.141592653589793
             }
@@ -2909,10 +2909,10 @@
           "walls": [
             {
               "x": 0,
-              "y": 1.65,
+              "y": 1.35,
               "z": -221,
               "w": 6.4,
-              "h": 2.1,
+              "h": 1.7,
               "d": 1
             }
           ],
@@ -3002,17 +3002,17 @@
               "z": -26
             },
             {
-              "x": -2.4,
+              "x": -1.6,
               "y": 3.4,
               "z": -47
             },
             {
-              "x": 0,
+              "x": -0.2,
               "y": 4.2,
               "z": -68
             },
             {
-              "x": 2.2,
+              "x": 1.4,
               "y": 3.5,
               "z": -89
             },
@@ -3037,7 +3037,17 @@
               "z": -262
             }
           ],
-          "finishZ": -267
+          "finishZ": -267,
+          "boostPads": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": -199,
+              "w": 3.4,
+              "l": 4,
+              "speed": 13.5
+            }
+          ]
         },
         {
           "name": "霓虹發夾彎",
@@ -3123,10 +3133,10 @@
               "slopeEndY": 3.6
             },
             {
-              "x": 0,
+              "x": -1.6,
               "y": 2.5,
-              "z": -112.62,
-              "w": 3.6,
+              "z": -111.5,
+              "w": 4,
               "l": 20,
               "rotY": 0.22,
               "type": "beam"
@@ -3134,9 +3144,9 @@
             {
               "x": -5.2,
               "y": 2.5,
-              "z": -138.62,
+              "z": -137,
               "w": 1.4,
-              "l": 18,
+              "l": 20,
               "type": "pipes"
             },
             {
@@ -3173,24 +3183,24 @@
           ],
           "jumpPads": [
             {
-              "x": -1.6,
+              "x": -3.3,
               "y": 2.5,
-              "z": -120.62,
-              "w": 2.4,
+              "z": -119.5,
+              "w": 2.2,
               "l": 2.4,
-              "jumpVy": 12.2,
-              "boostVz": 11,
-              "boostVx": -3.6
+              "jumpVy": 12.6,
+              "boostVz": 12,
+              "boostVx": -2.6
             },
             {
               "x": -5.2,
               "y": 2.5,
-              "z": -146.12,
-              "w": 2.2,
+              "z": -146.1,
+              "w": 1.5,
               "l": 2.4,
-              "jumpVy": 12.6,
-              "boostVz": 11.5,
-              "boostVx": 4.8
+              "jumpVy": 13.4,
+              "boostVz": 12.2,
+              "boostVx": 6.4
             }
           ],
           "movers": [
@@ -3198,10 +3208,10 @@
               "x": 3.19,
               "y": 0.85,
               "z": -20.54,
-              "w": 1.9,
+              "w": 1.6,
               "h": 1.5,
               "d": 1.1,
-              "range": 1.4,
+              "range": 0.95,
               "speed": 2.7,
               "phase": 0
             },
@@ -3209,10 +3219,10 @@
               "x": 3.33,
               "y": 0.85,
               "z": -47.16,
-              "w": 1.9,
+              "w": 1.6,
               "h": 1.5,
               "d": 1.1,
-              "range": 1.4,
+              "range": 0.95,
               "speed": 2.9,
               "phase": 3.141592653589793
             }
@@ -3302,9 +3312,9 @@
           ],
           "coins": [
             {
-              "x": 3.19,
+              "x": 1.7,
               "y": 0.85,
-              "z": -20.54
+              "z": -17.37
             },
             {
               "x": 3.09,
@@ -3312,9 +3322,9 @@
               "z": -33.88
             },
             {
-              "x": 3.33,
+              "x": 1.78,
               "y": 0.85,
-              "z": -47.16
+              "z": -44.02
             },
             {
               "x": 3.22,
@@ -3342,7 +3352,17 @@
               "z": -202.62
             }
           ],
-          "finishZ": -205.62
+          "finishZ": -205.62,
+          "boostPads": [
+            {
+              "x": 0,
+              "y": 0,
+              "z": -81,
+              "w": 3.4,
+              "l": 4,
+              "speed": 13.5
+            }
+          ]
         },
         {
           "name": "空中立交橋",
@@ -3381,27 +3401,27 @@
               "type": "pipes"
             },
             {
-              "x": 4.8,
+              "x": 4,
               "y": 4.5,
               "z": -60,
-              "w": 2.6,
-              "l": 16,
+              "w": 2.8,
+              "l": 18,
               "type": "beam"
             },
             {
               "x": 0,
               "y": 4.5,
-              "z": -85,
+              "z": -86,
               "w": 6,
-              "l": 18,
+              "l": 20,
               "type": "wide"
             },
             {
               "x": 0,
               "y": 4.5,
-              "z": -133,
+              "z": -130.5,
               "w": 6.4,
-              "l": 22,
+              "l": 26,
               "type": "wide"
             },
             {
@@ -3479,51 +3499,51 @@
               "z": -20,
               "w": 3.2,
               "l": 2.4,
-              "jumpVy": 14.5,
-              "boostVz": 11.5
+              "jumpVy": 14.6,
+              "boostVz": 11.8
             },
             {
               "x": 0,
               "y": 2.5,
               "z": -42.5,
-              "w": 2.2,
+              "w": 1.5,
               "l": 2.4,
-              "jumpVy": 14.2,
-              "boostVz": 11.5,
-              "boostVx": 4.5
+              "jumpVy": 14.6,
+              "boostVz": 12,
+              "boostVx": 5.5
             },
             {
-              "x": 4.8,
+              "x": 4,
               "y": 4.5,
               "z": -66.5,
-              "w": 2.4,
+              "w": 2.2,
               "l": 2.4,
-              "jumpVy": 12,
-              "boostVz": 11.5,
-              "boostVx": -4.2
+              "jumpVy": 12.6,
+              "boostVz": 12,
+              "boostVx": -5.2
             }
           ],
           "movingPlatforms": [
             {
               "x": 0,
               "y": 4.5,
-              "z": -102,
-              "w": 4.6,
-              "l": 8,
+              "z": -101.5,
+              "w": 4.8,
+              "l": 9.5,
               "axis": "x",
-              "range": 2.6,
-              "speed": 1.5,
+              "range": 2.4,
+              "speed": 1.4,
               "phase": 0
             },
             {
               "x": 0,
               "y": 4.5,
-              "z": -115,
-              "w": 4.6,
-              "l": 8,
+              "z": -112,
+              "w": 4.8,
+              "l": 9.5,
               "axis": "x",
-              "range": 2.6,
-              "speed": 1.5,
+              "range": 2.4,
+              "speed": 1.4,
               "phase": 3.141592653589793
             }
           ],
@@ -3553,10 +3573,10 @@
               "x": -2.74,
               "y": 5.35,
               "z": -205.26,
-              "w": 2,
+              "w": 1.6,
               "h": 1.5,
               "d": 1.1,
-              "range": 1.4,
+              "range": 0.95,
               "speed": 2.8,
               "phase": 0
             },
@@ -3564,10 +3584,10 @@
               "x": -2.66,
               "y": 5.35,
               "z": -220.06,
-              "w": 2,
+              "w": 1.6,
               "h": 1.5,
               "d": 1.1,
-              "range": 1.4,
+              "range": 0.95,
               "speed": 2.8,
               "phase": 3.141592653589793
             }
@@ -3678,14 +3698,14 @@
               "z": -146.5
             },
             {
-              "x": -2.74,
+              "x": -1.54,
               "y": 5.35,
-              "z": -205.26
+              "z": -201.97
             },
             {
-              "x": -2.66,
+              "x": -3.86,
               "y": 5.35,
-              "z": -220.06
+              "z": -216.77
             },
             {
               "x": 0,
@@ -3752,29 +3772,29 @@
               "type": "wide"
             },
             {
-              "x": -4.2,
+              "x": -4,
               "y": 0,
-              "z": -87,
+              "z": -85,
               "w": 1.4,
-              "l": 20,
-              "rotY": -0.14,
+              "l": 22,
+              "rotY": 0,
               "type": "pipes"
             },
             {
-              "x": 4.2,
+              "x": 4,
               "y": 0,
-              "z": -87,
+              "z": -85,
               "w": 1.4,
-              "l": 20,
-              "rotY": 0.14,
+              "l": 22,
+              "rotY": 0,
               "type": "pipes"
             },
             {
               "x": 0,
               "y": 0,
-              "z": -118,
+              "z": -116,
               "w": 7.2,
-              "l": 26,
+              "l": 30,
               "type": "wide"
             },
             {
@@ -3834,9 +3854,9 @@
               "z": -67,
               "w": 2.2,
               "l": 2.4,
-              "jumpVy": 12,
-              "boostVz": 11,
-              "boostVx": -3.2
+              "jumpVy": 12.6,
+              "boostVz": 12,
+              "boostVx": -3.4
             },
             {
               "x": 1.5,
@@ -3844,29 +3864,29 @@
               "z": -67,
               "w": 2.2,
               "l": 2.4,
-              "jumpVy": 12,
-              "boostVz": 11,
-              "boostVx": 3.2
+              "jumpVy": 12.6,
+              "boostVz": 12,
+              "boostVx": 3.4
             },
             {
-              "x": -2.8,
+              "x": -4,
               "y": 0,
-              "z": -96,
-              "w": 2.2,
+              "z": -94.5,
+              "w": 1.5,
               "l": 2.4,
-              "jumpVy": 12,
-              "boostVz": 11.5,
-              "boostVx": 2.4
+              "jumpVy": 12.6,
+              "boostVz": 12,
+              "boostVx": 4.8
             },
             {
-              "x": 2.8,
+              "x": 4,
               "y": 0,
-              "z": -96,
-              "w": 2.2,
+              "z": -94.5,
+              "w": 1.5,
               "l": 2.4,
-              "jumpVy": 12,
-              "boostVz": 11.5,
-              "boostVx": -2.4
+              "jumpVy": 12.6,
+              "boostVz": 12,
+              "boostVx": -4.8
             }
           ],
           "bumpers": [
@@ -3905,9 +3925,9 @@
             {
               "x": 0,
               "y": 0,
-              "z": -136,
+              "z": -136.5,
               "w": 4.8,
-              "l": 10,
+              "l": 11.5,
               "speed": 1.65,
               "phase": 0,
               "dir": 1
@@ -3915,9 +3935,9 @@
             {
               "x": 0,
               "y": 0,
-              "z": -146,
+              "z": -147.5,
               "w": 4.8,
-              "l": 10,
+              "l": 11.5,
               "speed": 1.65,
               "phase": 3.141592653589793,
               "dir": -1
@@ -4008,14 +4028,14 @@
               "z": -37.98
             },
             {
-              "x": -4.2,
+              "x": -4,
               "y": 0.85,
-              "z": -87
+              "z": -85
             },
             {
-              "x": 4.2,
+              "x": 4,
               "y": 0.85,
-              "z": -87
+              "z": -85
             },
             {
               "x": 0,
@@ -4071,33 +4091,33 @@
             {
               "x": 0,
               "y": 1.5,
-              "z": -33,
+              "z": -32,
               "w": 1.4,
-              "l": 14,
+              "l": 16,
               "type": "pipes"
             },
             {
-              "x": -4.6,
+              "x": -3,
               "y": 2.5,
               "z": -54,
               "w": 1.4,
-              "l": 14,
+              "l": 16,
               "type": "pipes"
             },
             {
-              "x": 4.4,
+              "x": 3,
               "y": 3.5,
               "z": -76,
               "w": 1.4,
-              "l": 14,
+              "l": 16,
               "type": "pipes"
             },
             {
               "x": 0,
               "y": 3.5,
               "z": -98,
-              "w": 2.4,
-              "l": 14,
+              "w": 2.6,
+              "l": 16,
               "type": "beam"
             },
             {
@@ -4185,38 +4205,38 @@
               "z": -16.5,
               "w": 3,
               "l": 2.4,
-              "jumpVy": 13.5,
-              "boostVz": 11
+              "jumpVy": 13.8,
+              "boostVz": 11.8
             },
             {
               "x": 0,
               "y": 1.5,
               "z": -38.5,
-              "w": 2.2,
-              "l": 2.4,
-              "jumpVy": 13.2,
-              "boostVz": 11,
-              "boostVx": -4.4
-            },
-            {
-              "x": -4.6,
-              "y": 2.5,
-              "z": -59.5,
-              "w": 2.2,
+              "w": 1.5,
               "l": 2.4,
               "jumpVy": 13.8,
-              "boostVz": 11.5,
-              "boostVx": 7.6
+              "boostVz": 12,
+              "boostVx": -4.2
             },
             {
-              "x": 4.4,
+              "x": -3,
+              "y": 2.5,
+              "z": -59.5,
+              "w": 1.5,
+              "l": 2.4,
+              "jumpVy": 14.6,
+              "boostVz": 12.5,
+              "boostVx": 7.5
+            },
+            {
+              "x": 3,
               "y": 3.5,
               "z": -81.5,
-              "w": 2.2,
+              "w": 1.5,
               "l": 2.4,
-              "jumpVy": 12.2,
-              "boostVz": 11,
-              "boostVx": -4
+              "jumpVy": 12.6,
+              "boostVz": 12,
+              "boostVx": -3.9
             }
           ],
           "sweepers": [
@@ -4341,7 +4361,7 @@
               "z": -24
             },
             {
-              "x": -2.3,
+              "x": -1.5,
               "y": 4.8,
               "z": -46
             },
@@ -4351,7 +4371,7 @@
               "z": -67
             },
             {
-              "x": 2.2,
+              "x": 1.5,
               "y": 5.8,
               "z": -89
             },
@@ -4433,19 +4453,19 @@
               "type": "wide"
             },
             {
-              "x": -4.2,
+              "x": -3,
               "y": 0,
               "z": -80,
               "w": 1.4,
-              "l": 15,
+              "l": 16,
               "type": "pipes"
             },
             {
-              "x": 4.2,
+              "x": 3,
               "y": 0.5,
               "z": -102,
               "w": 1.4,
-              "l": 15,
+              "l": 16,
               "type": "pipes"
             },
             {
@@ -4521,38 +4541,38 @@
               "z": -63.5,
               "w": 2.4,
               "l": 2.4,
-              "jumpVy": 12.4,
-              "boostVz": 11,
+              "jumpVy": 12.8,
+              "boostVz": 12,
               "boostVx": -3.9
             },
             {
-              "x": -4.2,
+              "x": -3,
               "y": 0,
               "z": -86,
-              "w": 2.2,
+              "w": 1.5,
               "l": 2.4,
-              "jumpVy": 13.4,
-              "boostVz": 11.5,
-              "boostVx": 7.4
+              "jumpVy": 14.2,
+              "boostVz": 12.2,
+              "boostVx": 7.5
             },
             {
-              "x": 4.2,
+              "x": 3,
               "y": 0.5,
               "z": -108,
-              "w": 2.2,
+              "w": 1.5,
               "l": 2.4,
-              "jumpVy": 12.2,
-              "boostVz": 11.5,
-              "boostVx": -3.8
+              "jumpVy": 12.6,
+              "boostVz": 12,
+              "boostVx": -3.9
             }
           ],
           "retractBridges": [
             {
               "x": 0,
               "y": 0.5,
-              "z": -139,
+              "z": -140,
               "w": 4.6,
-              "l": 10,
+              "l": 12.5,
               "speed": 1.75,
               "phase": 0,
               "dir": 1
@@ -4560,9 +4580,9 @@
             {
               "x": 0,
               "y": 0.5,
-              "z": -150,
+              "z": -152,
               "w": 4.6,
-              "l": 10,
+              "l": 12.5,
               "speed": 1.75,
               "phase": 3.141592653589793,
               "dir": -1
@@ -4715,7 +4735,7 @@
               "z": -34.73
             },
             {
-              "x": -2.1,
+              "x": -1.5,
               "y": 3.4,
               "z": -72
             },
@@ -4725,7 +4745,7 @@
               "z": -94
             },
             {
-              "x": 2.1,
+              "x": 1.5,
               "y": 3.8,
               "z": -116
             },
@@ -4822,43 +4842,43 @@
               "type": "wide"
             },
             {
-              "x": -4.5,
+              "x": -3,
               "y": 0.5,
               "z": -108,
               "w": 1.4,
-              "l": 14,
+              "l": 16,
               "type": "pipes"
             },
             {
-              "x": 4.5,
+              "x": 3,
               "y": 1,
               "z": -130,
               "w": 1.4,
-              "l": 14,
+              "l": 16,
               "type": "pipes"
             },
             {
               "x": 0,
               "y": 1.5,
               "z": -152,
-              "w": 2.2,
-              "l": 14,
+              "w": 2.6,
+              "l": 16,
               "type": "beam"
             },
             {
               "x": 0,
               "y": 1.5,
-              "z": -169,
+              "z": -171,
               "w": 6.4,
-              "l": 22,
+              "l": 26,
               "type": "wide"
             },
             {
               "x": 0,
               "y": 1.5,
-              "z": -222,
+              "z": -219.5,
               "w": 6.8,
-              "l": 26,
+              "l": 31,
               "type": "wide"
             },
             {
@@ -4915,29 +4935,29 @@
               "z": -91.5,
               "w": 2.4,
               "l": 2.4,
-              "jumpVy": 12.8,
-              "boostVz": 11.2,
-              "boostVx": -4.2
+              "jumpVy": 13.4,
+              "boostVz": 12.2,
+              "boostVx": -4
             },
             {
-              "x": -4.5,
+              "x": -3,
               "y": 0.5,
               "z": -113.5,
-              "w": 2.2,
+              "w": 1.5,
               "l": 2.4,
-              "jumpVy": 13.6,
-              "boostVz": 11.5,
-              "boostVx": 7.8
+              "jumpVy": 14.4,
+              "boostVz": 12.5,
+              "boostVx": 7.5
             },
             {
-              "x": 4.5,
+              "x": 3,
               "y": 1,
               "z": -135.5,
-              "w": 2.2,
+              "w": 1.5,
               "l": 2.4,
-              "jumpVy": 12.6,
-              "boostVz": 11.5,
-              "boostVx": -4.2
+              "jumpVy": 13.4,
+              "boostVz": 12.2,
+              "boostVx": -4
             },
             {
               "x": 0,
@@ -4953,23 +4973,23 @@
             {
               "x": 0,
               "y": 1.5,
-              "z": -187,
-              "w": 4.6,
-              "l": 8,
+              "z": -189.25,
+              "w": 4.8,
+              "l": 9,
               "axis": "x",
-              "range": 2.6,
-              "speed": 1.6,
+              "range": 2.4,
+              "speed": 1.5,
               "phase": 0
             },
             {
               "x": 0,
               "y": 1.5,
-              "z": -200,
-              "w": 4.6,
-              "l": 8,
+              "z": -199,
+              "w": 4.8,
+              "l": 9,
               "axis": "x",
-              "range": 2.6,
-              "speed": 1.6,
+              "range": 2.4,
+              "speed": 1.5,
               "phase": 3.141592653589793
             }
           ],
@@ -4977,9 +4997,9 @@
             {
               "x": 0,
               "y": 1.5,
-              "z": -240,
+              "z": -241.25,
               "w": 4.6,
-              "l": 10,
+              "l": 13,
               "speed": 1.85,
               "phase": 0,
               "dir": 1
@@ -4987,9 +5007,9 @@
             {
               "x": 0,
               "y": 1.5,
-              "z": -251,
+              "z": -253.75,
               "w": 4.6,
-              "l": 10,
+              "l": 13,
               "speed": 1.85,
               "phase": 3.141592653589793,
               "dir": -1
@@ -5000,10 +5020,10 @@
               "x": 2.64,
               "y": 0.85,
               "z": -20.77,
-              "w": 2,
+              "w": 1.7,
               "h": 1.5,
               "d": 1.1,
-              "range": 1.4,
+              "range": 1,
               "speed": 2.8,
               "phase": 0
             },
@@ -5011,10 +5031,10 @@
               "x": 3.06,
               "y": 0.85,
               "z": -48.21,
-              "w": 2,
+              "w": 1.6,
               "h": 1.5,
               "d": 1.1,
-              "range": 1.4,
+              "range": 0.95,
               "speed": 3,
               "phase": 3.141592653589793
             }
@@ -5160,9 +5180,9 @@
           ],
           "coins": [
             {
-              "x": 2.64,
+              "x": 1.41,
               "y": 0.85,
-              "z": -20.77
+              "z": -17.49
             },
             {
               "x": 2.55,
@@ -5170,7 +5190,7 @@
               "z": -34.57
             },
             {
-              "x": -2.2,
+              "x": -1.5,
               "y": 3.6,
               "z": -100
             },
@@ -5180,7 +5200,7 @@
               "z": -122
             },
             {
-              "x": 2.2,
+              "x": 1.5,
               "y": 4.6,
               "z": -144
             },
@@ -6118,28 +6138,76 @@
             }
 
             // Segmented 3D Rails (top bar + bottom curb + spaced posts for strong perspective rhythm)
+            const halfL = seg.l * 0.5;
+            let leftRailMinZ = -halfL;
+            let leftRailMaxZ = halfL;
+            let rightRailMinZ = -halfL;
+            let rightRailMaxZ = halfL;
+
             if (seg.rails) {
-              const topRailGeo = new THREE.BoxGeometry(0.18, 0.14, seg.l);
-              const curbGeo = new THREE.BoxGeometry(0.26, 0.16, seg.l);
+              const prevSeg = segIdx > 0 ? lv.segments[segIdx - 1] : null;
+              if (prevSeg) {
+                const prevRotY = prevSeg.rotY || 0;
+                const prevEndY = prevSeg.type === 'ramp' ? (prevSeg.slopeEndY || prevSeg.y) : prevSeg.y;
+                const nx = seg.x + halfL * Math.sin(rotY);
+                const nz = seg.z + halfL * Math.cos(rotY);
+                const px = prevSeg.x - (prevSeg.l * 0.5) * Math.sin(prevRotY);
+                const pz = prevSeg.z - (prevSeg.l * 0.5) * Math.cos(prevRotY);
+                const deltaNear = rotY - prevRotY;
+                if (
+                  Math.hypot(nx - px, nz - pz) <= 2.2 &&
+                  Math.abs(prevEndY - seg.y) < 0.25 &&
+                  Math.abs(deltaNear) > 0.05
+                ) {
+                  const trim = Math.min(seg.l * 0.28, Math.abs(Math.tan(Math.abs(deltaNear) * 0.5)) * (seg.w * 0.5 + 0.55) + 0.45);
+                  if (deltaNear > 0) leftRailMaxZ -= trim;
+                  else rightRailMaxZ -= trim;
+                }
+              }
+
+              const nextSeg = segIdx < lv.segments.length - 1 ? lv.segments[segIdx + 1] : null;
+              if (nextSeg) {
+                const nextRotY = nextSeg.rotY || 0;
+                const fx = seg.x - halfL * Math.sin(rotY);
+                const fz = seg.z - halfL * Math.cos(rotY);
+                const qx = nextSeg.x + (nextSeg.l * 0.5) * Math.sin(nextRotY);
+                const qz = nextSeg.z + (nextSeg.l * 0.5) * Math.cos(nextRotY);
+                const deltaFar = nextRotY - rotY;
+                if (
+                  Math.hypot(fx - qx, fz - qz) <= 2.2 &&
+                  Math.abs(nextSeg.y - seg.y) < 0.25 &&
+                  Math.abs(deltaFar) > 0.05
+                ) {
+                  const trim = Math.min(seg.l * 0.28, Math.abs(Math.tan(Math.abs(deltaFar) * 0.5)) * (seg.w * 0.5 + 0.55) + 0.45);
+                  if (deltaFar > 0) leftRailMinZ += trim;
+                  else rightRailMinZ += trim;
+                }
+              }
+
               const postGeo = new THREE.BoxGeometry(0.16, 0.55, 0.16);
               const postStep = 4.0;
-              const postCount = Math.max(2, Math.floor(seg.l / postStep));
 
               [-1, 1].forEach((side) => {
                 const rx = side * (seg.w * 0.5 - 0.14);
-                const topBar = new THREE.Mesh(topRailGeo, railMat);
-                topBar.position.set(rx, 0.52, 0);
+                const sMinZ = side < 0 ? leftRailMinZ : rightRailMinZ;
+                const sMaxZ = side < 0 ? leftRailMaxZ : rightRailMaxZ;
+                const sideLen = Math.max(1.5, sMaxZ - sMinZ);
+                const sideCenterZ = (sMinZ + sMaxZ) * 0.5;
+
+                const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, sideLen), railMat);
+                topBar.position.set(rx, 0.52, sideCenterZ);
                 topBar.castShadow = true;
                 group.add(topBar);
 
-                const curb = new THREE.Mesh(curbGeo, trimMat);
-                curb.position.set(rx, 0.08, 0);
+                const curb = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, sideLen), trimMat);
+                curb.position.set(rx, 0.08, sideCenterZ);
                 curb.castShadow = true;
                 curb.receiveShadow = true;
                 group.add(curb);
 
+                const postCount = Math.max(2, Math.floor(sideLen / postStep));
                 for (let k = 0; k <= postCount; k++) {
-                  const pz = -seg.l * 0.48 + (k / postCount) * seg.l * 0.96;
+                  const pz = sideCenterZ - sideLen * 0.46 + (k / postCount) * sideLen * 0.92;
                   const post = new THREE.Mesh(postGeo, railPostMat);
                   post.position.set(rx, 0.28, pz);
                   post.castShadow = true;
@@ -6177,13 +6245,17 @@
               w: seg.w,
               l: seg.l,
               rotY,
-              rails: !!seg.rails
+              rails: !!seg.rails,
+              leftRailMinZ,
+              leftRailMaxZ,
+              rightRailMinZ,
+              rightRailMaxZ
             });
           }
         });
 
         // Build Checkpoints (with glowing overhead archway & beacon)
-        lv.checkpoints.forEach((cp) => {
+        (lv.checkpoints || []).forEach((cp) => {
           const padMat = new THREE.MeshStandardMaterial({
             color: 0x70a1ff,
             emissive: 0x1e90ff,
@@ -6246,18 +6318,41 @@
           roughness: 0.45,
           metalness: 0.7
         });
-        lv.movers.forEach((m) => {
+        (lv.movers || []).forEach((m) => {
+          let mRotY = m.rotY;
+          if (mRotY === undefined) {
+            mRotY = 0;
+            for (let si = 0; si < lv.segments.length; si++) {
+              const s = lv.segments[si];
+              const sr = s.rotY || 0;
+              const dx = m.x - s.x;
+              const dz = m.z - s.z;
+              const lx = dx * Math.cos(sr) - dz * Math.sin(sr);
+              const lz = dx * Math.sin(sr) + dz * Math.cos(sr);
+              if (
+                Math.abs(lx) <= s.w * 0.5 + 0.5 &&
+                Math.abs(lz) <= s.l * 0.5 + 0.5 &&
+                Math.abs(s.y - (m.y - m.h * 0.5)) < 1.2
+              ) {
+                mRotY = sr;
+                break;
+              }
+            }
+          }
+
           // Physical guide rail groove on the track surface so mover feels anchored
           const railTrack = new THREE.Mesh(
             new THREE.BoxGeometry(m.range * 2 + m.w * 0.85, 0.08, 0.48),
             slideRailMat
           );
           railTrack.position.set(m.x, m.y - m.h * 0.5 + 0.03, m.z);
+          railTrack.rotation.y = mRotY;
           railTrack.receiveShadow = true;
           levelGroup.add(railTrack);
 
           const mg = new THREE.Group();
           mg.position.set(m.x, m.y, m.z);
+          mg.rotation.y = mRotY;
 
           const body = new THREE.Mesh(new THREE.BoxGeometry(m.w, m.h, m.d), moverMat);
           body.castShadow = true;
@@ -6272,8 +6367,12 @@
           movers.push({
             ...m,
             baseX: m.x,
+            baseZ: m.z,
             curX: m.x,
+            curZ: m.z,
             velX: 0,
+            velZ: 0,
+            rotY: mRotY,
             mesh: mg
           });
         });
@@ -6291,7 +6390,7 @@
           metalness: 0.35,
           roughness: 0.28
         });
-        lv.sweepers.forEach((s) => {
+        (lv.sweepers || []).forEach((s) => {
           const group = new THREE.Group();
           group.position.set(s.x, s.y, s.z);
 
@@ -6326,7 +6425,7 @@
           metalness: 0.08
         });
         const crateGeo = new THREE.BoxGeometry(0.95, 0.95, 0.95);
-        lv.crates.forEach((c) => {
+        (lv.crates || []).forEach((c) => {
           const mesh = new THREE.Mesh(crateGeo, crateMat);
           mesh.position.set(c.x, c.y, c.z);
           mesh.castShadow = true;
@@ -6344,7 +6443,7 @@
         });
 
         // Build Knockable Bowling Pins
-        lv.pins.forEach((p) => {
+        (lv.pins || []).forEach((p) => {
           const mesh = buildPinMesh();
           mesh.position.set(p.x, p.y, p.z);
           levelGroup.add(mesh);
@@ -6370,7 +6469,7 @@
           roughness: 0.16,
           envMapIntensity: 1.5
         });
-        lv.coins.forEach((c) => {
+        (lv.coins || []).forEach((c) => {
           const mesh = new THREE.Mesh(coinGeo, coinMat);
           mesh.position.set(c.x, c.y, c.z);
           mesh.castShadow = true;
@@ -6424,7 +6523,7 @@
                 new THREE.ConeGeometry(0.26, 0.65, 8),
                 new THREE.MeshBasicMaterial({ color: 0xffd32a })
               );
-              const dirAng = Math.atan2(jp.boostVx, -(jp.boostVz || 10));
+              const dirAng = Math.atan2(-jp.boostVx, jp.boostVz || 10);
               arrow.rotation.x = -Math.PI / 2;
               arrow.rotation.z = dirAng;
               arrow.position.set(Math.sign(jp.boostVx) * 0.2, 0.45, -0.15);
@@ -7105,10 +7204,14 @@
                 }
               }
 
-              // Side rails collision if present
+              // Side rails collision if present (respecting trimmed corner zones)
               if (seg.rails) {
                 const railLimit = halfW - 0.28 - BALL_RADIUS;
-                if (localX < -railLimit) {
+                const lMin = seg.leftRailMinZ !== undefined ? seg.leftRailMinZ : -halfL;
+                const lMax = seg.leftRailMaxZ !== undefined ? seg.leftRailMaxZ : halfL;
+                const rMin = seg.rightRailMinZ !== undefined ? seg.rightRailMinZ : -halfL;
+                const rMax = seg.rightRailMaxZ !== undefined ? seg.rightRailMaxZ : halfL;
+                if (localX < -railLimit && localZ >= lMin && localZ <= lMax) {
                   const push = -railLimit - localX;
                   state.ballPos.x += push * cos;
                   state.ballPos.z -= push * sin;
@@ -7118,7 +7221,7 @@
                     state.ballVel.z += vxLocal * 1.55 * sin;
                     sfx.bump();
                   }
-                } else if (localX > railLimit) {
+                } else if (localX > railLimit && localZ >= rMin && localZ <= rMax) {
                   const push = railLimit - localX;
                   state.ballPos.x += push * cos;
                   state.ballPos.z -= push * sin;
@@ -7200,59 +7303,74 @@
         state.grounded = landed;
         state.onRampLastFrame = onRampNow;
 
-        // 4. Update & Collide Moving Blocks
+        // 4. Update & Collide Moving Blocks (OBB supporting rotY)
         for (let i = 0; i < movers.length; i++) {
           const m = movers[i];
+          const mCos = Math.cos(m.rotY || 0);
+          const mSin = Math.sin(m.rotY || 0);
           const prevX = m.curX;
-          m.curX = m.baseX + Math.sin(state.simTime * m.speed + m.phase) * m.range;
+          const prevZ = m.curZ;
+          const offset = Math.sin(state.simTime * m.speed + m.phase) * m.range;
+          m.curX = m.baseX + offset * mCos;
+          m.curZ = m.baseZ - offset * mSin;
           m.velX = (m.curX - prevX) / dt;
-          m.mesh.position.x = m.curX;
+          m.velZ = (m.curZ - prevZ) / dt;
+          m.mesh.position.set(m.curX, m.y, m.curZ);
 
-          // Sphere-vs-AABB collision
-          const closestX = Math.max(m.curX - m.w * 0.5, Math.min(state.ballPos.x, m.curX + m.w * 0.5));
+          // Sphere-vs-OBB collision in mover local space
+          const dx = state.ballPos.x - m.curX;
+          const dz = state.ballPos.z - m.curZ;
+          const lx = dx * mCos - dz * mSin;
+          const lz = dx * mSin + dz * mCos;
+
+          const closestLX = Math.max(-m.w * 0.5, Math.min(lx, m.w * 0.5));
           const closestY = Math.max(m.y - m.h * 0.5, Math.min(state.ballPos.y, m.y + m.h * 0.5));
-          const closestZ = Math.max(m.z - m.d * 0.5, Math.min(state.ballPos.z, m.z + m.d * 0.5));
+          const closestLZ = Math.max(-m.d * 0.5, Math.min(lz, m.d * 0.5));
 
-          const dX = state.ballPos.x - closestX;
+          const dLX = lx - closestLX;
           const dY = state.ballPos.y - closestY;
-          const dZ = state.ballPos.z - closestZ;
-          const distSq = dX * dX + dY * dY + dZ * dZ;
+          const dLZ = lz - closestLZ;
+          const distSq = dLX * dLX + dY * dY + dLZ * dLZ;
 
           if (distSq < BALL_RADIUS * BALL_RADIUS) {
-            let nx = 0, ny = 0, nz = 1, overlap = BALL_RADIUS;
+            let lnx = 0, ny = 0, lnz = 1, overlap = BALL_RADIUS;
             if (distSq > 0.00001) {
               const dist = Math.sqrt(distSq);
-              nx = dX / dist;
+              lnx = dLX / dist;
               ny = dY / dist;
-              nz = dZ / dist;
+              lnz = dLZ / dist;
               overlap = BALL_RADIUS - dist;
             } else {
-              // Ball center inside AABB: push out along nearest horizontal axis
-              const penX = m.w * 0.5 - Math.abs(state.ballPos.x - m.curX);
-              const penZ = m.d * 0.5 - Math.abs(state.ballPos.z - m.z);
+              // Ball center inside OBB: push out along nearest horizontal axis
+              const penX = m.w * 0.5 - Math.abs(lx);
+              const penZ = m.d * 0.5 - Math.abs(lz);
               if (penX < penZ) {
-                nx = state.ballPos.x >= m.curX ? 1 : -1;
-                nz = 0;
+                lnx = lx >= 0 ? 1 : -1;
+                lnz = 0;
                 overlap = penX + BALL_RADIUS;
               } else {
-                nx = 0;
-                nz = state.ballPos.z >= m.z ? 1 : -1;
+                lnx = 0;
+                lnz = lz >= 0 ? 1 : -1;
                 overlap = penZ + BALL_RADIUS;
               }
             }
 
-            state.ballPos.x += nx * overlap;
+            const wnx = lnx * mCos + lnz * mSin;
+            const wnz = -lnx * mSin + lnz * mCos;
+            state.ballPos.x += wnx * overlap;
             state.ballPos.y += ny * overlap;
-            state.ballPos.z += nz * overlap;
+            state.ballPos.z += wnz * overlap;
 
             const relVx = state.ballVel.x - m.velX;
-            const dot = relVx * nx + state.ballVel.y * ny + state.ballVel.z * nz;
+            const relVz = state.ballVel.z - m.velZ;
+            const dot = relVx * wnx + state.ballVel.y * ny + relVz * wnz;
             if (dot < 0) {
               const restitution = 1.45;
-              state.ballVel.x -= restitution * dot * nx;
+              state.ballVel.x -= restitution * dot * wnx;
               state.ballVel.y -= restitution * dot * ny * 0.5;
-              state.ballVel.z -= restitution * dot * nz;
+              state.ballVel.z -= restitution * dot * wnz;
               state.ballVel.x += m.velX * 0.6;
+              state.ballVel.z += m.velZ * 0.6;
               state.shakeTime = 0.16;
               sfx.bump();
               spawnParticles(state.ballPos, 0xff4757, 8, 6);
@@ -7353,11 +7471,14 @@
             state.ballPos.y >= jp.y - 0.25
           ) {
             state.ballVel.y = jp.jumpVy || 13.5;
-            if (jp.boostVz) {
-              state.ballVel.z = Math.min(state.ballVel.z, -jp.boostVz);
-            }
             if (jp.boostVx) {
+              // Precision lateral rail jump: normalize forward speed so fast approaches don't overshoot narrow pipes
+              if (jp.boostVz) {
+                state.ballVel.z = -jp.boostVz;
+              }
               state.ballVel.x = jp.boostVx;
+            } else if (jp.boostVz) {
+              state.ballVel.z = Math.min(state.ballVel.z, -jp.boostVz);
             }
             state.grounded = false;
             jp.cooldown = 0.35;
@@ -8210,6 +8331,7 @@
       document.getElementById('btn-resume').addEventListener('click', closePause);
       document.getElementById('btn-pause-restart').addEventListener('click', () => {
         hideAllModals();
+        state.score = Math.max(0, state.score - state.levelScore);
         loadLevel(state.levelIdx, false);
         state.mode = 'playing';
       });
@@ -8231,6 +8353,7 @@
       });
       document.getElementById('btn-fall-restart').addEventListener('click', () => {
         hideAllModals();
+        state.score = Math.max(0, state.score - state.levelScore);
         loadLevel(state.levelIdx, false);
         state.mode = 'playing';
         bgm.setDuck(false);
@@ -8238,6 +8361,7 @@
 
       document.getElementById('btn-retry').addEventListener('click', () => {
         hideAllModals();
+        state.score = Math.max(0, state.score - state.levelScore);
         loadLevel(state.levelIdx, false);
         state.mode = 'playing';
         bgm.setDuck(false);
@@ -8262,6 +8386,7 @@
       });
       document.getElementById('btn-clear-replay').addEventListener('click', () => {
         hideAllModals();
+        state.score = Math.max(0, state.score - state.levelScore);
         loadLevel(state.levelIdx, false);
         state.mode = 'playing';
         bgm.setDuck(false);
